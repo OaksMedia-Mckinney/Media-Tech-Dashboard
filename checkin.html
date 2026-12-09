@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leader Check-in · Oaks Media &amp; Tech</title>
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forms.css">
+</head>
+<body>
+<header class="top"><a href="./"><span class="dot"></span>Oaks Media &amp; Tech</a><h1>Post-service check-in</h1><p>Two minutes after service. Your answers go straight to Abner so he can support you and your team better this week.</p></header>
+<main>
+<form id="f" novalidate>
+  <label><span>Your name</span><input id="name" required autocomplete="name"></label>
+  <label><span>Service date</span><input id="date" type="date"></label>
+  <label><span>Your area</span><select id="area"><option value="">Choose your area</option><option>Production Director</option><option>Audio</option><option>Video / Cameras</option><option>ProPresenter / Slides</option><option>Lighting</option><option>Livestream</option><option>Photography</option><option>Stage &amp; Mics</option></select></label>
+  <fieldset><legend>How did today go?</legend><div class="chips" data-n="rating"></div></fieldset>
+  <fieldset><legend>Was your team staffed?</legend><div class="chips" data-n="staffing"></div></fieldset>
+  <fieldset><legend>Did you get the plan and info in time?</legend><div class="chips" data-n="plan"></div></fieldset>
+  <fieldset><legend>How are <em>you</em> doing?</legend><div class="chips" data-n="doing"></div></fieldset>
+  <label><span>A win to celebrate <small>a moment or a volunteer worth a shout-out</small></span><textarea id="win" maxlength="2000"></textarea></label>
+  <label><span>Gear or tech issues <small>anything that broke, glitched or needs attention</small></span><textarea id="gear" maxlength="2000"></textarea></label>
+  <label><span>What made today harder? <small>process, communication, people</small></span><textarea id="harder" maxlength="2000"></textarea></label>
+  <label><span>Anyone on your team who needs follow-up? <small>care, training or encouragement</small></span><textarea id="followup" maxlength="2000"></textarea></label>
+  <label><span>One thing Abner could do to help you lead better this week</span><textarea id="help" maxlength="2000"></textarea></label>
+  <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <p class="err" id="err" hidden></p>
+  <button id="go" type="submit">Send check-in</button>
+</form>
+<div class="done" id="done" hidden><div class="tick">✓</div><h2>Thank you for leading today.</h2><p style="color:var(--mut)">Abner reads every check-in.</p></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);const API=(window.MTD_API||"").replace(/\/$/,"");
+const OPT={rating:["5 - Great","4 - Good","3 - Okay","2 - Tough","1 - Rough"],staffing:["Fully staffed","Short 1 person","Short 2 or more","Had extras"],plan:["Yes - had what I needed","Barely - last minute changes","No - was in the dark"],doing:["Fresh and energized","Steady","Stretched","Running on empty"]};
+document.querySelectorAll(".chips[data-n]").forEach(c=>{const n=c.dataset.n;c.innerHTML=OPT[n].map(o=>`<label><input type="radio" name="${n}" value="${o}"><span>${o}</span></label>`).join("")});
+const d=new Date();if(d.getDay()!==0)d.setDate(d.getDate()-d.getDay());$("date").value=d.toLocaleDateString("en-CA");
+try{$("name").value=localStorage.getItem("oaksName")||""}catch(e){}
+const val=n=>{const r=document.querySelector(`input[name=${n}]:checked`);return r?r.value:""};
+$("f").addEventListener("submit",async e=>{e.preventDefault();const err=$("err");err.hidden=true;
+ if(!$("name").value.trim()){err.textContent="Add your name.";err.hidden=false;return}
+ if(!API){err.textContent="This form isn't connected yet. Please text Abner instead.";err.hidden=false;return}
+ const b=$("go");b.disabled=true;b.textContent="Sending…";
+ const body={name:$("name").value,date:$("date").value,area:$("area").value,rating:val("rating"),staffing:val("staffing"),plan:val("plan"),doing:val("doing"),win:$("win").value,gear:$("gear").value,harder:$("harder").value,followup:$("followup").value,help:$("help").value,website:$("website").value};
+ try{const r=await fetch(API+"/api/checkin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong");
+  try{localStorage.setItem("oaksName",$("name").value)}catch(x){}$("f").hidden=true;$("done").hidden=false;scrollTo(0,0)}
+ catch(x){err.textContent="That didn't send: "+x.message+". Please try again.";err.hidden=false;b.disabled=false;b.textContent="Send check-in"}});
+}
+</script>
+</body>
+</html>

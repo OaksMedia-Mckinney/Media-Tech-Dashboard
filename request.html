@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a Tech Issue · Oaks Media &amp; Tech</title>
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forms.css">
+</head>
+<body>
+<header class="top"><a href="./"><span class="dot"></span>Oaks Media &amp; Tech</a><h1>Something not working?</h1><p>Tell us where it is and what happened. The Media &amp; Tech team gets it right away.</p></header>
+<main>
+<form id="f" novalidate>
+  <label><span>Where is it?</span>
+    <select id="location" required><option value="">Choose a location</option><option>Worship Center - Stage</option><option>Worship Center - FOH / Booth</option><option>Worship Center - House</option><option>Greenroom</option><option>Lobby</option><option>Kids Rooms</option><option>Youth Room</option><option>Offices</option><option>Classrooms</option><option>Outdoor / Parking</option><option>Off-site</option><option>Other</option></select></label>
+  <fieldset><legend>What is it?</legend><div class="chips">
+    <label><input type="radio" name="system" value="Audio" required><span>Audio</span></label>
+    <label><input type="radio" name="system" value="Visual"><span>Visual</span></label>
+    <label><input type="radio" name="system" value="Lighting"><span>Lighting</span></label>
+    <label><input type="radio" name="system" value="Other"><span>Other</span></label></div></fieldset>
+  <label><span>What happened?</span><textarea id="what" required maxlength="2000" placeholder="e.g. The lobby TV won't turn on, or the pastor's mic cut out during the 11."></textarea></label>
+  <label><span>Your name <small>optional, so we can follow up</small></span><input id="name" autocomplete="name"></label>
+  <label><span>Phone or email <small>optional</small></span><input id="contact" autocomplete="email"></label>
+  <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <p class="err" id="err" hidden></p>
+  <button id="go" type="submit">Send to Media &amp; Tech</button>
+</form>
+<div class="done" id="done" hidden><div class="tick">✓</div><h2>Got it, thank you!</h2><p style="color:var(--mut)">Your request is with the Media &amp; Tech team.</p><a href="request.html" style="color:var(--or);font-weight:700">Report something else</a></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);const API=(window.MTD_API||"").replace(/\/$/,"");
+$("f").addEventListener("submit",async e=>{e.preventDefault();const err=$("err");err.hidden=true;
+ const sys=document.querySelector('input[name=system]:checked');
+ const miss=!$("location").value?"Choose where it is.":!sys?"Pick what it is.":!$("what").value.trim()?"Tell us what happened.":"";
+ if(miss){err.textContent=miss;err.hidden=false;return}
+ if(!API){err.textContent="This form isn't connected yet. Please tell the Media & Tech team in person.";err.hidden=false;return}
+ const b=$("go");b.disabled=true;b.textContent="Sending…";
+ try{const r=await fetch(API+"/api/request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({location:$("location").value,system:sys.value,what:$("what").value,name:$("name").value,contact:$("contact").value,website:$("website").value})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Something went wrong");$("f").hidden=true;$("done").hidden=false;scrollTo(0,0)}
+ catch(x){err.textContent="That didn't send: "+x.message+". Please try again.";err.hidden=false;b.disabled=false;b.textContent="Send to Media & Tech"}});
+}
+</script>
+</body>
+</html>

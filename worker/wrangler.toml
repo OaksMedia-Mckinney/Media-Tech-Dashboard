@@ -1,0 +1,10 @@
+name = "media-tech-dashboard"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Sites allowed to send forms to this Worker (comma-separated).
+ALLOWED_ORIGINS = "https://oaksmedia-mckinney.github.io"
+
+# The Notion key is a secret, never put it in this file:
+#   npx wrangler secret put NOTION_TOKEN

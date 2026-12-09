@@ -1,0 +1,703 @@
+[
+ {
+  "id": "welcome",
+  "t": "Welcome to Oaks Media & Tech",
+  "track": "found",
+  "lv": "Required",
+  "min": 10,
+  "sum": "Why we serve, how the team works, and what we ask of every Media & Tech volunteer.",
+  "secs": [
+   [
+    "Why we serve",
+    [
+     "We remove distractions so people in the room and online can focus on Jesus. When we do our job well, nobody notices us.",
+     "Excellence is part of our worship, not perfectionism. Prepare well, then serve with a calm, joyful attitude.",
+     "We serve two rooms every week: the people in the Worship Center and the people watching online."
+    ]
+   ],
+   [
+    "The seats on our team",
+    [
+     "Audio: A1 (front-of-house mix), Broadcast Audio (the stream mix), Mic Team (stage and wireless).",
+     "Visuals: House Slides and Broadcast Slides in ProPresenter, Lights.",
+     "Video: Camera 1 to 4, B-Roll, Broadcast Director, Production Director.",
+     "Photography: capturing Sundays and events for the church's story.",
+     "New volunteers start as Shadow or Trainee, then move into a position, and some grow into leads."
+    ]
+   ],
+   [
+    "What we ask of you",
+    [
+     "Accept or decline Planning Center requests within 48 hours so open seats can be filled.",
+     "Add blockout dates in Planning Center as soon as you know you are away.",
+     "If something changes after you accept, decline in Planning Center and tell your lead right away.",
+     "Arrive by the call time on your schedule, ready and off your phone unless it is part of your job."
+    ]
+   ]
+  ],
+  "chk": [
+   "Log in to the Planning Center Services app",
+   "Add your upcoming blockout dates",
+   "Save your team lead's contact",
+   "Read the Sunday Flow module next"
+  ],
+  "quiz": [
+   [
+    "A Planning Center request comes in. When should you respond?",
+    [
+     "Within 48 hours",
+     "The night before",
+     "Only if you can serve"
+    ],
+    0
+   ],
+   [
+    "You accepted but now cannot make it. What first?",
+    [
+     "Just don't show up",
+     "Decline in Planning Center and tell your lead right away",
+     "Ask a friend to take your spot quietly"
+    ],
+    1
+   ],
+   [
+    "Where do you add dates you are away?",
+    [
+     "Text the team",
+     "Blockouts in Planning Center",
+     "Nowhere, just decline later"
+    ],
+    1
+   ]
+  ]
+ },
+ {
+  "id": "sunday-flow",
+  "t": "Sunday Flow & Communication",
+  "track": "found",
+  "lv": "Required",
+  "min": 12,
+  "sum": "Call times, how a Sunday runs, reading the plan, comms etiquette and what to do when something breaks.",
+  "secs": [
+   [
+    "Before you arrive",
+    [
+     "Open this week's Weekend Experience plan in Planning Center. Read the order, the songs and any notes for your position.",
+     "Your call time is on your schedule. Arrive a few minutes early to get your headset on and your station ready."
+    ]
+   ],
+   [
+    "How the morning runs",
+    [
+     "Station check, then a comms check with the director.",
+     "Rehearsal or run-through: walk the order, mark tricky transitions and ask questions now, not during service.",
+     "Services at 9:30 and 11. Between them, reset your station, fix anything that went wrong and swap batteries if you are on mics.",
+     "After the 11, put your gear away the way you found it."
+    ]
+   ],
+   [
+    "Comms etiquette",
+    [
+     "Say who you are talking to first: \"Camera 2, tighten up.\" Keep it short.",
+     "The director has the floor. No side conversations on the channel.",
+     "Go quiet during prayer and ministry moments unless it is urgent."
+    ]
+   ],
+   [
+    "When something breaks",
+    [
+     "Stay calm. Tell the director on comms what you see in one sentence.",
+     "Go to your safe fallback (a wide shot, a logo slide, the house look) instead of fixing it live.",
+     "After service, log what happened with a tech request so it gets fixed for good."
+    ]
+   ]
+  ],
+  "chk": [
+   "Find the Weekend Experience plan in Planning Center",
+   "Know your call time for your next Sunday",
+   "Know your safe fallback for your position"
+  ],
+  "quiz": [
+   [
+    "Something fails during worship. What is the first move?",
+    [
+     "Fix it live as fast as possible",
+     "Tell the director and go to your safe fallback",
+     "Wait and hope nobody notices"
+    ],
+    1
+   ],
+   [
+    "How should you start a comms call?",
+    [
+     "With the name of the person you need",
+     "With a long explanation",
+     "With a question to everyone"
+    ],
+    0
+   ],
+   [
+    "Where do you find the order of service and your notes?",
+    [
+     "Group chat",
+     "The Weekend Experience plan in Planning Center",
+     "Ask on Sunday morning"
+    ],
+    1
+   ]
+  ]
+ },
+ {
+  "id": "propresenter",
+  "t": "ProPresenter Operator",
+  "track": "pos",
+  "lv": "Position",
+  "min": 15,
+  "pos": "House Slides · Broadcast Slides",
+  "sum": "Building and running the service in ProPresenter: lyrics, sermon slides, announcements and following the worship leader.",
+  "secs": [
+   [
+    "Build the playlist",
+    [
+     "Pull the service from the Planning Center plan so the order matches.",
+     "Check every song's arrangement against the plan: verses, choruses, bridge and repeats.",
+     "Load sermon slides and announcements, then read every slide once for typos."
+    ]
+   ],
+   [
+    "Running lyrics",
+    [
+     "Follow the worship leader, not the plan. Songs change in the moment; listen for repeats and tags.",
+     "Advance on the last line of the slide so people can read ahead.",
+     "If you get lost, go to a clear or logo slide, find your place, then come back in."
+    ]
+   ],
+   [
+    "Broadcast vs House",
+    [
+     "House Slides feed the Worship Center screens. Broadcast Slides feed the stream with lower thirds and lyrics for online viewers.",
+     "Both operators follow the same order; talk to each other before service about any differences."
+    ]
+   ]
+  ],
+  "chk": [
+   "Run the full playlist once top to bottom",
+   "Know how to clear to logo",
+   "Check spelling on every sermon slide"
+  ],
+  "quiz": [
+   [
+    "The worship leader repeats the chorus that is not in the plan. You:",
+    [
+     "Stay on the plan",
+     "Follow the worship leader and go back to the chorus",
+     "Clear the screen"
+    ],
+    1
+   ],
+   [
+    "When should you advance a lyric slide?",
+    [
+     "On the last line of the current slide",
+     "After the line is fully sung",
+     "Only at the end of each section"
+    ],
+    0
+   ],
+   [
+    "You lose your place mid-song. Best move?",
+    [
+     "Click quickly until something fits",
+     "Go to a clear or logo slide, find your place, come back in",
+     "Stop the playlist"
+    ],
+    1
+   ]
+  ]
+ },
+ {
+  "id": "camera",
+  "t": "Camera Operator",
+  "track": "pos",
+  "lv": "Position",
+  "min": 15,
+  "pos": "Camera 1–4 · B-Roll",
+  "sum": "Framing, headroom, smooth moves, focus and taking direction on comms.",
+  "secs": [
+   [
+    "Framing",
+    [
+     "Use the rule of thirds. Leave headroom above the head and lead room in the direction someone is facing.",
+     "Know your shot sizes: wide, medium, close. Your director will ask for them by name."
+    ]
+   ],
+   [
+    "Moving well",
+    [
+     "When your tally light is on, you are live. Hold steady or move very slowly.",
+     "Reframe and refocus only when your tally is off.",
+     "Smooth starts and stops: ease in, ease out."
+    ]
+   ],
+   [
+    "Taking direction",
+    [
+     "Listen for \"Ready 3… take 3.\" Have a good shot before you are taken.",
+     "If the director asks for something you can't get, say so quickly: \"Camera 3, blocked.\""
+    ]
+   ],
+   [
+    "B-Roll",
+    [
+     "Capture the room: hands raised, the band, the lobby, people connecting. Stay out of sightlines and never block the front rows."
+    ]
+   ]
+  ],
+  "chk": [
+   "Know how to read your tally light",
+   "Practice a slow push-in",
+   "Find focus on the pastor's eyes"
+  ],
+  "quiz": [
+   [
+    "Your tally light is on. You:",
+    [
+     "Reframe quickly",
+     "Hold steady or move very slowly",
+     "Zoom all the way in"
+    ],
+    1
+   ],
+   [
+    "Lead room means:",
+    [
+     "Space above the head",
+     "Space in the direction someone faces",
+     "Space below the frame"
+    ],
+    1
+   ],
+   [
+    "You can't get the shot asked for. You:",
+    [
+     "Say so quickly on comms",
+     "Stay silent",
+     "Give a different shot without saying"
+    ],
+    0
+   ]
+  ]
+ },
+ {
+  "id": "director",
+  "t": "Video Director / Switcher",
+  "track": "lead",
+  "lv": "Lead",
+  "min": 20,
+  "pos": "Broadcast Director · Production Director",
+  "sum": "Calling cameras, cutting the switcher, cueing graphics and leading the team calmly.",
+  "secs": [
+   [
+    "Language",
+    [
+     "Always ready, then take: \"Ready 2… take 2.\" Ready graphics the same way.",
+     "Preview is what's next. Program is what's live."
+    ]
+   ],
+   [
+    "Plan the service",
+    [
+     "Walk the plan before service: where are the big moments, the transitions, the response?",
+     "Give each camera a job per song section so you are never hunting for a shot."
+    ]
+   ],
+   [
+    "Lead the team",
+    [
+     "Your tone sets the room. Calm, clear, kind.",
+     "Say thank you on comms after each service, and give one specific piece of encouragement."
+    ]
+   ],
+   [
+    "Pre-service checklist",
+    [
+     "All cameras white balanced and in focus. Graphics loaded. Stream and record armed. Comms check with every position."
+    ]
+   ]
+  ],
+  "chk": [
+   "Shadow a director for a full Sunday",
+   "Run the pre-service checklist",
+   "Call a full song without notes"
+  ],
+  "quiz": [
+   [
+    "The right order for a camera call:",
+    [
+     "Take 2… ready 2",
+     "Ready 2… take 2",
+     "2!"
+    ],
+    1
+   ],
+   [
+    "Program is:",
+    [
+     "What's next",
+     "What's live",
+     "The rundown"
+    ],
+    1
+   ],
+   [
+    "Best way to avoid hunting for shots:",
+    [
+     "Give each camera a job per section",
+     "Cut faster",
+     "Stay on the wide"
+    ],
+    0
+   ]
+  ]
+ },
+ {
+  "id": "a1",
+  "t": "Audio A1 - FOH Mix",
+  "track": "lead",
+  "lv": "Lead",
+  "min": 20,
+  "pos": "A1",
+  "sum": "Running the Avantis at front of house: line check, gain structure, mixing worship and spoken word, and recording.",
+  "secs": [
+   [
+    "Start of day",
+    [
+     "Recall the correct show and scene on the Avantis. Never build from a blank console.",
+     "Line check every input, stage left to right, before the band arrives."
+    ]
+   ],
+   [
+    "Gain and mix",
+    [
+     "Set gain for a healthy level first, then mix with faders near unity.",
+     "Worship: lead vocal on top, the band supports it. Spoken word: intelligibility above all.",
+     "Watch the room, not just the meters. Walk the room during rehearsal if you can."
+    ]
+   ],
+   [
+    "Recording",
+    [
+     "Arm and start the REAPER recording before walk-in.",
+     "Use the Companion buttons to drop markers at key moments like sermon start."
+    ]
+   ],
+   [
+    "When it goes wrong",
+    [
+     "Feedback: pull the offending fader first, find it second.",
+     "Dead mic: tell the Mic Team on comms and have a spare handheld ready."
+    ]
+   ]
+  ],
+  "chk": [
+   "Recall the Sunday scene",
+   "Line check the stage",
+   "Start a REAPER recording with markers"
+  ],
+  "quiz": [
+   [
+    "First thing at the console on Sunday:",
+    [
+     "Recall the correct show and scene",
+     "Push every fader up",
+     "Start the walk-in music"
+    ],
+    0
+   ],
+   [
+    "Feedback starts. You:",
+    [
+     "Pull the offending fader first",
+     "Find the frequency first",
+     "Turn the master down slowly"
+    ],
+    0
+   ],
+   [
+    "Where should faders sit once gain is right?",
+    [
+     "Near unity",
+     "Fully down",
+     "All the way up"
+    ],
+    0
+   ]
+  ]
+ },
+ {
+  "id": "a2",
+  "t": "Audio A2 - Stage & Mics",
+  "track": "pos",
+  "lv": "Position",
+  "min": 12,
+  "pos": "Mic Team · Shadow",
+  "sum": "Wireless mics, batteries, in-ear packs, stage patch and quick mic swaps during service.",
+  "secs": [
+   [
+    "Before rehearsal",
+    [
+     "Fresh or fully charged batteries in every wireless pack and handheld, every service.",
+     "Label packs and in-ear receivers with the person's name.",
+     "Check signal and battery on the console with your A1."
+    ]
+   ],
+   [
+    "Mic placement",
+    [
+     "Headset or lav: close to the mouth corner, away from fabric rustle.",
+     "Hand it over with the switch already on and confirmed with A1."
+    ]
+   ],
+   [
+    "During service",
+    [
+     "Keep a tested spare handheld ready side stage.",
+     "Move quietly and low across the stage; never walk in front of a camera's shot if you can avoid it."
+    ]
+   ]
+  ],
+  "chk": [
+   "Swap batteries in every pack",
+   "Fit a headset mic",
+   "Know where the spare handheld lives"
+  ],
+  "quiz": [
+   [
+    "When do batteries get changed?",
+    [
+     "Every service",
+     "When they die",
+     "Once a month"
+    ],
+    0
+   ],
+   [
+    "A mic dies mid-service. You:",
+    [
+     "Bring the tested spare handheld",
+     "Troubleshoot on stage",
+     "Wait for the next song"
+    ],
+    0
+   ],
+   [
+    "Before handing over a mic:",
+    [
+     "Confirm it's on with A1",
+     "Mute it",
+     "Say nothing"
+    ],
+    0
+   ]
+  ]
+ },
+ {
+  "id": "lighting",
+  "t": "Lighting Operator",
+  "track": "pos",
+  "lv": "Position",
+  "min": 12,
+  "pos": "Lights",
+  "sum": "Running the Onyx show with the NX-P wing: cue lists, worship looks, walk-in and sermon states.",
+  "secs": [
+   [
+    "The show",
+    [
+     "Open the current Onyx show file. Cue lists are set for walk-in, worship, sermon, response and house.",
+     "Know which cues fire on their own from ProPresenter and which ones you run by hand."
+    ]
+   ],
+   [
+    "Running cues",
+    [
+     "Use the NX-P wing playbacks for your main looks. Fades should feel natural, never jumpy.",
+     "Keep faces lit for camera. Never leave the pastor or a singer in the dark."
+    ]
+   ],
+   [
+    "Fallback",
+    [
+     "If the show misbehaves, go to the safe house/stage wash look and tell the director."
+    ]
+   ]
+  ],
+  "chk": [
+   "Find the Sunday cue list",
+   "Run walk-in to worship to sermon",
+   "Know your safe wash look"
+  ],
+  "quiz": [
+   [
+    "Most important thing for camera:",
+    [
+     "Faces stay lit",
+     "Lots of movement",
+     "Haze"
+    ],
+    0
+   ],
+   [
+    "The show misbehaves. You:",
+    [
+     "Go to the safe wash look and tell the director",
+     "Reboot the console",
+     "Black out"
+    ],
+    0
+   ],
+   [
+    "Some cues fire from:",
+    [
+     "ProPresenter",
+     "The camera",
+     "The stream"
+    ],
+    0
+   ]
+  ]
+ },
+ {
+  "id": "livestream",
+  "t": "Livestream Producer",
+  "track": "pos",
+  "lv": "Position",
+  "min": 15,
+  "pos": "Broadcast Audio · Broadcast Slides",
+  "sum": "Starting the stream on time, the broadcast mix, lower thirds and checking the online experience.",
+  "secs": [
+   [
+    "Go live on time",
+    [
+     "Start the stream with the countdown before service so online viewers can join.",
+     "Confirm it is actually live by watching it on a phone, with sound."
+    ]
+   ],
+   [
+    "The broadcast mix",
+    [
+     "The stream needs its own mix: more vocals and spoken word, controlled room sound.",
+     "Listen on good headphones, not the room."
+    ]
+   ],
+   [
+    "During and after",
+    [
+     "Lower thirds for names, scriptures and next steps. Check spelling.",
+     "End cleanly with the end slate, then stop the stream."
+    ]
+   ]
+  ],
+  "chk": [
+   "Start a test stream",
+   "Check it on a phone",
+   "Know the end-of-stream steps"
+  ],
+  "quiz": [
+   [
+    "How do you confirm the stream is working?",
+    [
+     "Watch it on a phone with sound",
+     "Trust the software",
+     "Ask the pastor"
+    ],
+    0
+   ],
+   [
+    "Broadcast audio should be monitored on:",
+    [
+     "Headphones",
+     "Room speakers",
+     "Phone speaker"
+    ],
+    0
+   ],
+   [
+    "Before service starts the stream shows:",
+    [
+     "The countdown",
+     "Nothing",
+     "The sermon"
+    ],
+    0
+   ]
+  ]
+ },
+ {
+  "id": "photography",
+  "t": "Photography",
+  "track": "pos",
+  "lv": "Position",
+  "min": 12,
+  "pos": "Photographer · Trainee",
+  "sum": "What to shoot on a Sunday, staying invisible in the room, and delivering your photos.",
+  "secs": [
+   [
+    "The shot list",
+    [
+     "Worship wide and close, hands raised, the band, the pastor preaching.",
+     "Lobby moments: people connecting, the welcome team, families arriving.",
+     "Special moments: baptisms, prayer, kids' events when your lead asks."
+    ]
+   ],
+   [
+    "Be invisible",
+    [
+     "Silent shutter, no flash, stay low. Never stand in front of the first rows.",
+     "Pause during prayer and response moments unless your lead has asked for them.",
+     "Follow Oaks' photo guidelines, and check with your lead before featuring a child up close."
+    ]
+   ],
+   [
+    "Deliver",
+    [
+     "Cull and lightly edit, then upload to the Oaks Creative Drive in Photography / 2026 / Sundays, in a folder for the date.",
+     "Deliver by the deadline your lead sets so the photos can be used that week."
+    ]
+   ]
+  ],
+  "chk": [
+   "Set your camera to silent shutter",
+   "Find the Sundays folder in the Creative Drive",
+   "Shoot the full shot list once"
+  ],
+  "quiz": [
+   [
+    "During a prayer moment you should:",
+    [
+     "Pause unless your lead asked for it",
+     "Move closer for emotion",
+     "Use flash"
+    ],
+    0
+   ],
+   [
+    "Where do Sunday photos go?",
+    [
+     "Creative Drive, Photography / 2026 / Sundays",
+     "Your personal phone",
+     "Social media directly"
+    ],
+    0
+   ],
+   [
+    "Flash during service is:",
+    [
+     "Not used",
+     "Fine for close-ups",
+     "Required"
+    ],
+    0
+   ]
+  ]
+ }
+]

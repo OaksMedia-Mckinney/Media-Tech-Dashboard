@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oaks Media Training</title>
+<meta name="claude:search" content="A volunteer training site for a church media and tech team. Volunteers pick a module, read short lessons, tick a checklist, take a quick check quiz and log the finished module. Clean orange and black learning portal with module cards and progress.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, clear, encouraging coach for new volunteers
+   IDEA: a production call sheet / laminated position card from the booth
+   PICTURE: a stage-plot style path from "Start here" to each position
+   COLOUR and TYPE: Oaks orange #FF7700 on near-black stage and clean white; Montserrat + Inter
+   LAYOUT: hero path, module grid by track, focused lesson view with checklist and quiz */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--bg2:light-dark(#f5f3f0,#18181a);--card:light-dark(#ffffff,#1d1d20);--ink:light-dark(#141414,#f3f1ee);--mut:light-dark(#5d5a56,#a8a49e);--line:light-dark(#e6e2dc,#2c2c30);--or:#FF7700;--or2:light-dark(#c45500,#ff9a3d);--ok:light-dark(#1d7a46,#53c587);--bad:light-dark(#b3261e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--or2)}button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-decoration:none}
+.btn.pri{background:var(--or);border-color:var(--or);color:#140a00}
+.btn:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--or);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Montserrat;font-weight:800;font-size:18px;color:var(--ink);text-decoration:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--or)}
+.hero{background:#111;color:#f4f1ec;padding:clamp(32px,5vw,64px) 0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.hero h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.hero p{color:#c9c4bc;max-width:52ch}
+.prog{margin-top:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar{flex:1 1 200px;height:10px;border-radius:9px;background:#2b2b2e;overflow:hidden}.bar i{display:block;height:100%;background:var(--or);width:0;transition:width .5s}
+.plot{position:relative;min-height:300px}.plot svg{position:absolute;inset:0;width:100%;height:100%}
+
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes draw{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #ff770055}50%{box-shadow:0 0 0 10px #ff770000}}
+.hero h1,.hero p,.prog{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.hero p{animation-delay:.1s}.prog{animation-delay:.2s}
+.mod{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
+.mod:hover{box-shadow:0 14px 30px -16px #ff770088}
+#path path{stroke-dasharray:300;animation:draw 1.1s ease both;animation-delay:calc(var(--i,0)*90ms + .3s)}
+#path rect{animation:fade .5s both;animation-delay:calc(var(--i,0)*90ms + .2s)}
+.lesson:not([hidden]) .wrap>div>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.lesson:not([hidden]) .side .box{animation:rise .6s .15s cubic-bezier(.2,.8,.2,1) both}
+.opt{transition:border-color .2s,background .2s,transform .12s}.opt:hover{transform:translateX(3px)}.opt.right,.opt.wrong{animation:pop .35s ease}
+.result{animation:rise .4s both}
+.btn{transition:transform .12s,box-shadow .2s}.btn:active{transform:scale(.96)}.btn.pri{animation:pulse 2.4s ease-in-out 1.5s 2}
+.dot{animation:pulse 2.4s ease-in-out infinite}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.plot{min-height:240px}}
+</style>
+<header class="wrap top">
+  <a class="brand" href="#home"><span class="dot"></span>Oaks Media &amp; Tech Training</a>
+  <a class="btn" id="reqLink" href="request.html">Report a tech issue</a>
+</header>
+<section class="hero" id="heroSec">
+  <div class="wrap">
+    <div>
+      <h1>Learn your seat before Sunday.</h1>
+      <p>Short lessons for every Media &amp; Tech position at Oaks Church. Start with the two foundations, then take the module for the position you serve. Each one ends with a quick check, and you log it so your team lead can sign you off after a shadow shift.</p>
+      <div class="prog"><div class="bar"><i id="pbar"></i></div><strong id="ptxt">Loading lessons…</strong></div>
+      <p style="font-size:13px;margin-top:6px">Progress is saved in this browser only. Logging a module is what counts.</p>
+    </div>
+    <div class="plot"><svg id="path" viewBox="0 0 560 300" role="img" aria-label="Training path: start with two foundation modules, then branch into position tracks"></svg></div>
+  </div>
+</section>
+
+<style>
+.track{padding:clamp(28px,4vw,52px) 0 0}
+.track h2{font-size:26px;margin-bottom:4px}.track>.wrap>p{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.mod{display:flex;flex-direction:column;gap:8px;text-align:left;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);transition:transform .15s,border-color .15s}
+.mod:hover{transform:translateY(-2px);border-color:var(--or)}
+.mod h3{font-size:19px}.mod p{margin:0;color:var(--mut);font-size:15px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.tag{padding:2px 10px;border-radius:999px;background:var(--bg2);white-space:nowrap}
+.done .tag.st{background:var(--ok);color:#fff}
+.req .tag.lv{background:var(--or);color:#140a00}
+footer{margin-top:56px;padding:28px 0;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+</style>
+<main id="homeView">
+  <section class="track"><div class="wrap"><h2>Start here</h2><p>Required for everyone on the team, including photographers.</p><div class="grid" id="g-found"></div></div></section>
+  <section class="track"><div class="wrap"><h2>Position tracks</h2><p>Take the one that matches what you are scheduled for in Planning Center.</p><div class="grid" id="g-pos"></div></div></section>
+  <section class="track"><div class="wrap"><h2>Lead tracks</h2><p>For volunteers stepping into directing or the main mix. Ask Abner before you start these.</p><div class="grid" id="g-lead"></div></div></section>
+</main>
+
+<style>
+.lesson{padding:clamp(24px,4vw,48px) 0}
+.lesson .wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start}
+.lesson h1{font-size:clamp(30px,4.5vw,44px);margin:10px 0 8px}
+.sum{font-size:18px;color:var(--mut);max-width:62ch}
+.sec{margin-top:30px}.sec h2{font-size:21px;margin-bottom:8px}.sec ul{padding-left:20px;margin:0}.sec li{margin:6px 0}
+.side{position:sticky;top:16px;display:grid;gap:16px}
+.box{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--card)}
+.box h3{font-size:17px;margin-bottom:10px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.chk:last-child{border:0}.chk input{width:20px;height:20px;accent-color:var(--or);flex:none;margin-top:2px}
+.q{margin-top:18px}.q p{font-weight:600;margin:0 0 8px}
+.opt{display:flex;width:100%;text-align:left;min-height:44px;padding:10px 14px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.result{margin-top:16px;padding:16px;border-radius:14px;background:var(--bg2);display:none}
+.vid{margin-top:22px;border-radius:16px;overflow:hidden;background:#000}.vid video{display:block;width:100%;max-height:70vh}
+.lf{display:grid;gap:8px}.fi{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif}
+.vid iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+.back{color:var(--mut);text-decoration:none;font-weight:600}
+@media(max-width:860px){.lesson .wrap{grid-template-columns:1fr}.side{position:static}}
+</style>
+<article class="lesson" id="lessonView" hidden><div class="wrap">
+  <div>
+    <a class="back" href="#home">← All modules</a>
+    <div class="meta" id="lMeta" style="margin-top:14px"></div>
+    <h1 id="lTitle"></h1>
+    <p class="sum" id="lSum"></p>
+    <div id="lVid"></div>
+    <div id="lBody"></div>
+    <section class="sec"><h2>Quick check</h2><p style="color:var(--mut);margin:0">Get two thirds right to pass. You can retry.</p><div id="lQuiz"></div>
+      <div class="result" id="lRes"></div>
+    </section>
+  </div>
+  <aside class="side">
+    <div class="box"><h3>Before your first shift</h3><div id="lChk"></div></div>
+    <div class="box"><h3>Log this module</h3><p style="margin:0 0 12px;font-size:15px;color:var(--mut)">Pass the quick check, then log it. Abner signs you off after you shadow a Sunday.</p>
+      <form id="logForm" class="lf"><input class="fi" id="lfName" placeholder="Your full name" required autocomplete="name"><input class="fi" id="lfEmail" type="email" placeholder="Email (optional)" autocomplete="email">
+      <select class="fi" id="lfShadow"><option value="Not yet">Haven't shadowed a Sunday yet</option><option value="Yes">I've shadowed a Sunday</option></select><textarea class="fi" id="lfNotes" rows="2" placeholder="Questions or notes (optional)"></textarea>
+      <input type="text" name="website" id="lfHp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <button class="btn pri" id="logBtn" type="submit" disabled>Pass the check to log it</button></form><p id="logNote" style="font-size:13px;color:var(--mut);margin:10px 0 0"></p></div>
+  </aside>
+</div></article>
+
+<footer><div class="wrap">Oaks Church Media &amp; Tech · 448 N. Custer Rd, McKinney TX · Questions? Ask your team lead on Sunday or reply to your Planning Center schedule email.</div></footer>
+
+<script>
+{
+const API=(window.MTD_API||"").replace(/\/$/,"");
+let M=[];
+const key="oaksTrain1";let st={};try{st=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+function videoHtml(v){if(!v)return"";let m;
+ if(m=v.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/))return `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0" title="Lesson video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+ if(m=v.match(/vimeo\.com\/(?:video\/)?(\d+)/))return `<div class="vid"><iframe src="https://player.vimeo.com/video/${m[1]}" title="Lesson video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+ if(m=v.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return `<div class="vid"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" title="Lesson video" allow="fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+ if(/\.(mp4|webm)(\?|$)/i.test(v)||/^videos\//.test(v))return `<div class="vid"><video controls playsinline preload="metadata" src="${esc(v)}"></video></div>`;
+ return /^https:\/\//.test(v)?`<p style="margin-top:18px"><a class="btn pri" href="${esc(v)}" target="_blank" rel="noopener">▶ Watch the lesson video</a></p>`:""}
+function card(m){const d=st[m.id]&&st[m.id].pass;return `<a class="mod ${d?'done':''} ${m.track==='found'?'req':''}" href="#${m.id}"><div class="meta"><span class="tag lv">${m.lv}</span><span class="tag">${m.min} min</span>${m.vid?'<span class="tag">▶ Video</span>':''}${d?'<span class="tag st">Passed</span>':''}</div><h3>${esc(m.t)}</h3><p>${esc(m.sum)}</p>${m.pos?`<div class="meta">For: ${esc(m.pos)}</div>`:''}</a>`}
+function home(){["found","pos","lead"].forEach(t=>{$( t==="found"?"g-found":t==="pos"?"g-pos":"g-lead").innerHTML=M.filter(m=>m.track===t).map(card).join("")});
+ const n=M.filter(m=>st[m.id]&&st[m.id].pass).length;requestAnimationFrame(()=>$("pbar").style.width=(n/M.length*100)+"%");document.querySelectorAll(".grid").forEach(g=>[...g.children].forEach((c,i)=>c.style.setProperty("--i",i)));$("ptxt").textContent=n+" of "+M.length+" passed";drawPath()}
+function drawPath(){const s=$("path");const F=M.filter(m=>m.track==="found").slice(0,2);const pos=M.filter(m=>m.track!=="found");const col=i=>st[i]&&st[i].pass?"#FF7700":"#3a3a3e";
+ const H=Math.max(300,pos.length*35+20),cy=H/2;s.setAttribute("viewBox","0 0 560 "+H);
+ let o=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#77736d"/></marker></defs>`;
+ F.forEach((m,i)=>{const x=10+i*160;if(i)o+=`<line x1="132" y1="${cy}" x2="168" y2="${cy}" stroke="#77736d" stroke-width="2" marker-end="url(#ar)"/>`;
+  o+=`<a href="#${esc(m.id)}"><rect style="--i:${i}" x="${x}" y="${cy-30}" width="120" height="60" rx="14" fill="${col(m.id)}"/><text x="${x+60}" y="${cy-4}" text-anchor="middle" fill="#fff" font-size="12" font-family="Montserrat" font-weight="700">${esc(m.t.split(/ (?:to|&|-) /)[0].slice(0,16))}</text><text x="${x+60}" y="${cy+14}" text-anchor="middle" fill="#ddd" font-size="11" font-family="Inter">Required</text></a>`});
+ const sx=F.length?10+(F.length-1)*160+122:10;
+ pos.forEach((m,i)=>{const y=10+i*35;o+=`<path style="--i:${i}" d="M${sx} ${cy} C330 ${cy} 330 ${y+13} 368 ${y+13}" fill="none" stroke="#55524d" stroke-width="1.5"/><a href="#${esc(m.id)}"><rect style="--i:${i}" x="370" y="${y}" width="180" height="26" rx="13" fill="${col(m.id)}"/><text x="460" y="${y+17}" text-anchor="middle" fill="#fff" font-size="11.5" font-family="Inter" font-weight="600">${esc(m.t.replace(/ - .*$/,"").replace(" / Switcher","").slice(0,26))}</text></a>`});
+ s.innerHTML=o}
+let cur=null;
+function lesson(m){cur=m;$("lTitle").textContent=m.t;$("lSum").textContent=m.sum;
+ $("lMeta").innerHTML=`<span class="tag">${m.lv}</span><span class="tag">${m.min} min</span>${m.pos?`<span class="tag">For: ${esc(m.pos)}</span>`:''}`;
+ $("lVid").innerHTML=videoHtml(m.vid);
+ $("lBody").innerHTML=m.secs.map(([h,l])=>`<section class="sec"><h2>${esc(h)}</h2><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>`).join("");
+ const c=(st[m.id]&&st[m.id].chk)||[];$("lChk").innerHTML=m.chk.map((x,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${c[i]?'checked':''}>${esc(x)}</label>`).join("");
+ $("lQuiz").innerHTML=m.quiz.map((q,qi)=>`<div class="q" data-q="${qi}"><p>${qi+1}. ${esc(q[0])}</p>${q[1].map((o,oi)=>`<button class="opt" data-q="${qi}" data-o="${oi}">${esc(o)}</button>`).join("")}</div>`).join("");
+ ans={};$("lRes").style.display="none";
+ $("logBtn").disabled=true;$("logBtn").textContent="Pass the check to log it";$("logNote").textContent="";try{$("lfName").value=localStorage.getItem("oaksName")||""}catch(e){}
+ if(st[m.id]&&st[m.id].pass)showRes(st[m.id].score)}
+let ans={};
+function showRes(sc){const r=$("lRes");r.style.display="block";const pass=sc>=Math.ceil(cur.quiz.length*2/3);r.innerHTML=`<strong>${sc} of ${cur.quiz.length} correct.</strong> ${pass?'You passed. Log it with your score so Abner can sign you off.':'Not quite. Review the lesson and try again.'}`;
+ if(pass){st[cur.id]=Object.assign(st[cur.id]||{},{pass:true,score:sc});save();const lb=$("logBtn");lb.disabled=!!st[cur.id].logged;lb.textContent=st[cur.id].logged?"Logged ✓":"Log it now"}}
+document.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||!cur)return;const qi=+b.dataset.q,oi=+b.dataset.o;if(ans[qi]!==undefined)return;ans[qi]=oi;
+ const right=cur.quiz[qi][2];b.classList.add(oi===right?"right":"wrong");if(oi!==right)document.querySelector(`.opt[data-q="${qi}"][data-o="${right}"]`).classList.add("right");
+ if(Object.keys(ans).length===cur.quiz.length){showRes(cur.quiz.filter((q,i)=>ans[i]===q[2]).length)}});
+document.addEventListener("change",e=>{const i=e.target.dataset.i;if(i===undefined||!cur)return;const s=st[cur.id]=st[cur.id]||{};s.chk=s.chk||[];s.chk[+i]=e.target.checked;save()});
+function route(){const h=location.hash.slice(1);const m=M.find(x=>x.id===h);$("homeView").hidden=!!m;$("heroSec").hidden=!!m;$("lessonView").hidden=!m;if(m){lesson(m);scrollTo(0,0)}else home()}
+$("logForm").addEventListener("submit",async e=>{e.preventDefault();if(!cur)return;const b=$("logBtn"),n=$("logNote");const sc=(st[cur.id]&&st[cur.id].score)||0;
+ if(!API){n.textContent="Logging isn't connected yet. Show your score to your team lead on Sunday.";return}
+ b.disabled=true;b.textContent="Logging…";
+ try{const r=await fetch(API+"/api/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("lfName").value,email:$("lfEmail").value,module:cur.t,score:Math.round(sc/cur.quiz.length*100),shadowed:$("lfShadow").value,notes:$("lfNotes").value,website:$("lfHp").value})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Couldn't log it");try{localStorage.setItem("oaksName",$("lfName").value)}catch(x){}
+  st[cur.id].logged=true;save();b.textContent="Logged ✓";n.textContent="Thanks! Abner will sign you off after you shadow a Sunday."}
+ catch(err){b.disabled=false;b.textContent="Log it now";n.textContent="That didn't go through: "+err.message+". Try again in a minute."}});
+async function boot(){let ok=false;
+ if(API){try{const r=await fetch(API+"/api/modules");const d=await r.json();if(r.ok&&d.modules&&d.modules.length){M=d.modules;ok=true}}catch(e){}}
+ if(!ok){try{M=await (await fetch("modules.json")).json()}catch(e){M=[]}}
+ addEventListener("hashchange",route);route()}
+boot();
+}
+</script>
+</body>
+</html>
