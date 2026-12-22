@@ -16,5 +16,15 @@ jobs:
           workingDirectory: worker
           secrets: |
             NOTION_TOKEN
+            PCO_APP_ID
+            PCO_SECRET
+            HUB_USERS
+            HUB_PASSCODE
+            SESSION_SECRET
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          PCO_APP_ID: ${{ secrets.PCO_APP_ID }}
+          PCO_SECRET: ${{ secrets.PCO_SECRET }}
+          HUB_USERS: ${{ secrets.HUB_USERS }}
+          HUB_PASSCODE: ${{ secrets.HUB_PASSCODE }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}

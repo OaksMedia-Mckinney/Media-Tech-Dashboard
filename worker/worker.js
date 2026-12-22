@@ -7,6 +7,8 @@
 // POST /api/request            a tech / fix request             -> Tech & Fix Requests
 // POST /api/checkin            a leader post-service check-in   -> Leader Feedback
 
+import { hubRoute } from "./hub.js";
+
 const NOTION = "https://api.notion.com/v1";
 const VERSION = "2022-06-28";
 
@@ -38,7 +40,7 @@ export default {
     const cors = {
       "Access-Control-Allow-Origin": okOrigin && origin ? origin : (allowed[0] || "*"),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
     };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -58,6 +60,10 @@ export default {
         const res = json({ modules, updated: new Date().toISOString() }, 200, { "Cache-Control": "public, max-age=300" });
         ctx.waitUntil(cache.put(key, res.clone()));
         return res;
+      }
+      if (url.pathname.startsWith("/api/hub/")) {
+        if (!okOrigin) return json({ error: "Not allowed from this site." }, 403);
+        return json(await hubRoute(env, req, url));
       }
       if (req.method === "POST" && !okOrigin) return json({ error: "Not allowed from this site." }, 403);
       if (req.method === "POST") {

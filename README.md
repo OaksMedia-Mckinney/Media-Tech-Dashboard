@@ -41,3 +41,23 @@ Changes show on the site within 5 minutes.
 3. **Connect the site.** Put the Worker address in `config.js` (`window.MTD_API = "https://media-tech-dashboard.<you>.workers.dev"`).
 4. **GitHub Pages.** Settings → Pages → Deploy from branch → `main`, folder `/ (root)`.
 5. If you add a custom domain, add it to `ALLOWED_ORIGINS` in `worker/wrangler.toml`.
+
+## The hub (signed-in dashboard)
+
+`hub/` is the team dashboard: open seats and volunteer suggestions, team health, training admin,
+requests, leader check-ins and your tasks. People sign in with an approved email and the team
+passcode. It reaches Planning Center with a personal access token, so changes in Planning Center
+are made as the token's owner; anything scheduled from the hub gets a note saying who did it.
+
+Repository secrets it needs (Settings → Secrets and variables → Actions):
+
+| Secret | What |
+|---|---|
+| `PCO_APP_ID` / `PCO_SECRET` | Planning Center → API Keys → Personal Access Tokens |
+| `HUB_USERS` | who can sign in: `media@oakschurch.com:admin; lead@example.com:lead` |
+| `HUB_PASSCODE` | the team passcode |
+| `SESSION_SECRET` | any long random text (40+ characters) |
+
+Admins see everything. Leads don't see the Leaders or My Work tabs, and can only update status,
+assignee, notes, urgency and cost on tech requests. To remove someone, take them out of `HUB_USERS`
+and re-run *Deploy API Worker*. To sign everyone out, change `SESSION_SECRET`.

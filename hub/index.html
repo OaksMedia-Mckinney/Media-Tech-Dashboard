@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media &amp; Tech Dashboard</title>
+<script src="../config.js"></script>
+<meta name="claude:search" content="An admin command center for a church media and tech director. It reads Planning Center to show open volunteer positions and suggest who can fill them, tracks team health and training, and manages tech and fix requests and personal tasks stored in Notion. A dashboard with stats, tabs, light and dark mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, sharp production-office tool; the director's clipboard
+   IDEA: a broadcast control room multiview: tiles of live status, red for problems, amber for action
+   PICTURE: the upcoming-services coverage strip (filled vs open seats) leads the dashboard
+   COLOUR and TYPE: cool slate grounds, electric indigo-blue accent, amber only for open seats; Manrope + Inter
+   LAYOUT: left rail of tabs, top bar with sync state, content grid up to 1320px; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0b0e14);--panel:light-dark(#ffffff,#131823);--panel2:light-dark(#eef1f6,#1b2130);--ink:light-dark(#0f172a,#e7eaf1);--mut:light-dark(#5b6475,#94a0b4);--line:light-dark(#e2e6ee,#252c3b);--acc:light-dark(#3d5afe,#7086ff);--acc2:light-dark(#2c44d6,#9fb0ff);--accbg:light-dark(#eef0ff,#1a1f3d);--or:#f59e0b;--or2:light-dark(#b45309,#fbbf24);--orbg:light-dark(#fff7e8,#2a2112);--red:light-dark(#c0271d,#ff6e63);--redbg:light-dark(#fdecea,#2e1413);--grn:light-dark(#18794a,#4fc184);--grnbg:light-dark(#e7f5ed,#10261b);--blu:light-dark(#2453c7,#7da2ff);--blubg:light-dark(#e9effd,#151d33);--yel:light-dark(#8a6200,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0;line-height:1.15;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc2)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{background:#0f1420;color:#ecebe8;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;font:800 17px Manrope;padding:4px 10px 20px}
+.logo i{width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,#3d5afe,#22c3e6);box-shadow:0 0 0 4px #3d5afe33}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#cfcbc5;text-decoration:none;font-weight:600}
+.nav:hover{background:#1b2233;color:#fff}.nav.on{background:#3d5afe;color:#fff}
+.nav b{margin-left:auto;font-size:12px;background:#252d40;color:#fff;border-radius:99px;padding:1px 8px}.nav.on b{background:rgba(255,255,255,.25);color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.rail .foot{margin-top:auto;font-size:12px;color:#8e8a84;padding:10px}
+.rail .foot a{color:#9fb0ff}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px clamp(16px,3vw,32px);border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.top h1{font-size:22px;margin-right:auto}
+.sync{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--grn)}.pulse.busy{background:var(--or);animation:bl 1s infinite}.pulse.err{background:var(--red)}
+@keyframes bl{50%{opacity:.3}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding:clamp(16px,3vw,32px);max-width:1320px;width:100%}
+.view[hidden]{display:none}
+.mobnav{display:none}
+
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes slidein{from{transform:translateX(100%)}to{transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+.view:not([hidden]){animation:fade .35s ease both}
+.card,.kpi{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*55ms);transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{box-shadow:0 10px 30px -14px rgba(15,23,42,.35)}
+.kpi:hover{transform:translateY(-3px)}
+.sbar{animation:wipe .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0)*70ms + .2s)}
+.mrow .t i{transform-origin:left;animation:grow .8s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0)*60ms + .25s)}
+.ag,.cand,.rq,.slot,.bn,.pp{animation:rise .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}
+tbody tr{animation:fade .35s ease both;animation-delay:calc(var(--i,0)*18ms)}
+.btn{transition:transform .12s,background .2s,border-color .2s,box-shadow .2s}.btn:active{transform:scale(.96)}.btn.pri:hover{box-shadow:0 6px 18px -6px var(--acc)}
+.nav{transition:background .2s,color .2s,transform .15s}.nav:hover{transform:translateX(3px)}
+.rq{transition:transform .15s,border-color .2s}.rq:hover{transform:translateY(-2px)}
+.drawer:not([hidden]){animation:fade .2s both}.drawer:not([hidden]) .dpanel{animation:slidein .35s cubic-bezier(.2,.8,.2,1) both}
+.modal:not([hidden]){animation:fade .2s both}.modal:not([hidden]) .mbox{animation:pop .3s cubic-bezier(.2,.8,.2,1) both}
+.toast:not([hidden]){animation:up .3s cubic-bezier(.2,.8,.2,1) both}
+.busy .empty{background:linear-gradient(90deg,var(--mut) 0 40%,var(--ink) 50%,var(--mut) 60% 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.2s linear infinite}
+.seg button{transition:background .2s,color .2s,transform .12s}.seg button:active{transform:scale(.95)}
+@media(max-width:900px){.app{grid-template-columns:1fr}.rail{display:none}.mobnav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:#0f1420;position:sticky;top:0;z-index:6}.mobnav a{flex:none;color:#cfcbc5;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:9px;min-height:40px;display:flex;align-items:center}.mobnav a.on{background:#3d5afe;color:#fff}.top{position:static}}
+</style>
+<nav class="mobnav" id="mobnav"></nav>
+<div class="app">
+<aside class="rail" id="rail">
+  <div class="logo"><i></i>Media &amp; Tech Hub</div>
+  <div id="navlist"></div>
+  <div class="foot">Oaks Church · Planning Center + Notion<br><a href="https://app.notion.com/p/431bab6a266781d289d3dedf7c9a6ae7" target="_blank" rel="noopener">Notion command center ↗</a></div>
+</aside>
+<div>
+<header class="top">
+  <h1 id="vtitle">Dashboard</h1>
+  <span class="sync"><span class="pulse" id="pulse"></span><span id="synctxt">Connecting…</span></span>
+  <button class="btn sm" id="refresh">Refresh</button>
+  <button class="btn sm" id="theme" aria-label="Switch light or dark">Theme</button>
+  <span id="who" style="font-size:13px;color:var(--mut)"></span><button class="btn sm" id="signout">Sign out</button>
+</header>
+<main>
+
+<style>
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 small{margin-left:auto;font:500 13px Inter;color:var(--mut)}
+.kpi .l{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .v{font:800 clamp(28px,3.4vw,38px)/1.1 Manrope;margin:6px 0 2px;white-space:nowrap}
+.kpi .s{font-size:13px;color:var(--mut)}
+.kpi.alert{border-color:var(--or);background:var(--orbg)}.kpi.bad{border-color:var(--red);background:var(--redbg)}
+.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.strip{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:14px}
+.srow .d{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow .d small{display:block;color:var(--mut);font-weight:500}
+.sbar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--panel2)}
+.sbar i{display:block;height:100%}.sbar .f{background:var(--grn)}.sbar .u{background:var(--yel)}.sbar .o{background:repeating-linear-gradient(135deg,#f59e0b 0 6px,#fbbf24 6px 12px)}
+.srow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:12px}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+@media(max-width:600px){.srow{grid-template-columns:96px minmax(0,1fr) 64px}}
+.agenda{display:grid;gap:8px}
+.ag{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--panel2);text-decoration:none;color:var(--ink)}
+.ag:hover{outline:1px solid var(--acc)}
+.ag .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:var(--mut)}
+.ag.p1 .dot{background:var(--red)}.ag.p2 .dot{background:var(--or)}.ag.p3 .dot{background:var(--blu)}
+.ag small{display:block;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--panel2);color:var(--mut);white-space:nowrap}
+.chip.red{background:var(--redbg);color:var(--red)}.chip.or{background:var(--orbg);color:var(--or2)}.chip.grn{background:var(--grnbg);color:var(--grn)}.chip.blu{background:var(--blubg);color:var(--blu)}.chip.yel{background:var(--orbg);color:var(--yel)}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+.mini{display:grid;gap:8px}.mrow{display:grid;grid-template-columns:120px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:13px}.mrow .t{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}.mrow .t i{display:block;height:100%;background:var(--acc)}.mrow b{text-align:right}
+.people{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<section class="view" id="v-dashboard">
+  <div class="grid kpis" id="kpis"></div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card"><h2>Coverage <small id="covnote"></small></h2><div class="strip" id="strip"><div class="empty">Loading Planning Center…</div></div>
+      <div class="legend"><span><i style="background:var(--grn)"></i>Confirmed</span><span><i style="background:var(--yel)"></i>Unconfirmed</span><span><i style="background:var(--or)"></i>Open seat</span></div></div>
+    <div class="card"><h2>This week's agenda <small>auto-built + your tasks</small></h2><div class="agenda" id="agenda"><div class="empty">Building your list…</div></div></div>
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card"><h2>Team health</h2><div id="health"><div class="empty">Loads after serving history (last 8 services).</div></div></div>
+    <div class="card"><h2>Requests by status</h2><div class="mini" id="reqmini"></div></div>
+  </div>
+</section>
+
+<style>
+.bar2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plan{margin-bottom:16px}
+.plan h3{font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.plan h3 a{font:600 13px Inter;margin-left:auto}
+.slot{border-top:1px solid var(--line);padding:12px 0}
+.slot .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.slot .hd strong{font-size:15px}
+
+.cands{display:grid;gap:8px;margin-top:10px}
+.cand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel2)}
+.cand .why{font-size:13px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.cand.block{opacity:.55}
+.roster{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pp{font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--panel2);white-space:nowrap}
+.pp.c{background:var(--grnbg);color:var(--grn)}.pp.u{background:var(--orbg);color:var(--yel)}.pp.d{background:var(--redbg);color:var(--red);text-decoration:line-through}
+</style>
+<section class="view" id="v-seats" hidden>
+  <div class="bar2"><div class="seg" id="stfilter"></div><span style="margin-left:auto;font-size:13px;color:var(--mut)">Suggestions rank people by: served this seat before, logged the training, rest since last serve, upcoming load, and blockouts.</span></div>
+  <div id="seatlist"><div class="empty">Loading Planning Center…</div></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.inp{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+textarea.inp{padding:10px 12px;min-height:80px;width:100%}
+.bench{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.bn{padding:12px;border-radius:10px;background:var(--panel2)}.bn b{font:800 24px Manrope;display:block}.bn.thin{background:var(--redbg)}.bn.thin b{color:var(--red)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-team" hidden>
+  <div class="bar2"><div class="seg" id="teamfilter"></div><input class="inp" id="teamq" placeholder="Search names" style="margin-left:auto;width:min(260px,100%)"></div>
+  <div class="card" id="benchcard" style="margin-bottom:16px"><h2>Bench depth by seat <small>people who served each seat in the last 8 services</small></h2><div class="bench" id="bench"><div class="empty">Loading history…</div></div></div>
+  <div class="card" id="rostcard"><h2>Roster <small id="rostnote"></small></h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Last served</th><th class="num">Last 8</th><th class="num">Next 6 wks</th><th>Seats served</th><th>Training logged</th><th>Flag</th></tr></thead><tbody id="rostbody"></tbody></table></div></div>
+  <div class="card" id="yearcard" hidden><h2>Not scheduled in 12+ months <small id="yearnote"></small></h2>
+    <p style="color:var(--mut);font-size:14px;margin:0 0 12px;max-width:80ch">People on your watched teams with no Planning Center schedule (accepted, pending or declined) in any watched service type in the last 12 months, and nothing in the next 6 weeks. Open their profile in PCO People to remove them. If someone still gives, attends a group or checks in kids, removing them from the team in Services keeps that history; deleting the profile removes it.</p>
+    <div class="bar2"><button class="btn pri" id="yearscan">Scan the last 12 months</button><button class="btn" id="yearcopy">Copy names</button><span id="yearprog" style="font-size:13px;color:var(--mut)"></span></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>On teams</th><th>Last scheduled</th><th>Open in PCO</th></tr></thead><tbody id="yearbody"></tbody></table></div></div>
+</section>
+
+<section class="view" id="v-training" hidden>
+  <div class="bar2">
+    <a class="btn pri" href="https://claude.ai/artifact/AvbCCxYNNBJmDUmrVicdXG" id="trainlink" target="_blank" rel="noopener">Open volunteer training site ↗</a>
+    <a class="btn" href="https://app.notion.com/p/431bab6a2667819b9d9efd35e87c9fc5" target="_blank" rel="noopener">Edit modules in Notion ↗</a>
+    <a class="btn" href="https://app.notion.com/p/431bab6a266781d6b34ef2aee2da9a2d" target="_blank" rel="noopener">Completions in Notion ↗</a>
+  </div>
+  <div class="grid kpis" id="trkpis"></div>
+  <div class="card" style="margin-top:16px"><h2>Mark someone trained <small>override: logs a verified completion in Notion</small></h2>
+    <form class="form" id="mtform"><label>Volunteer<input class="inp" id="mt-n" list="mt-names" required placeholder="Start typing a name"></label><datalist id="mt-names"></datalist>
+    <label>Module<select class="inp" id="mt-m"></select></label><label>Note (optional)<input class="inp" id="mt-note" placeholder="e.g. Trained in person before the hub"></label><label style="align-self:end"><button class="btn pri" type="submit">Mark trained</button></label></form></div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card"><h2>Waiting for your sign-off</h2><div id="signoff" class="agenda"><div class="empty">Loading…</div></div></div>
+    <div class="card"><h2>Serving without training logged</h2><div id="untrained" class="agenda"><div class="empty">Loads after serving history.</div></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Modules</h2><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Module</th><th>Level</th><th>Qualifies for</th><th class="num">Min</th><th class="num">Logged</th><th class="num">Verified</th><th>Status</th><th>Video link</th></tr></thead><tbody id="modbody"></tbody></table></div></div>
+  <div class="card" style="margin-top:16px"><h2>Completion matrix <small>from the Training Completions log</small></h2><div class="scroll" id="matrix"></div></div>
+</section>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--panel2);border-radius:12px;padding:10px;min-height:120px}
+.col h3{font-size:14px;margin:4px 4px 10px;display:flex;gap:8px}.col h3 span{color:var(--mut);font:500 13px Inter}
+.rq{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.rq:hover{border-color:var(--acc)}.rq .tk{font-size:12px;color:var(--mut)}.rq strong{display:block;margin:2px 0 6px}
+.rq .m{display:flex;gap:6px;flex-wrap:wrap}
+.drawer{position:fixed;inset:0;background:#0008;display:flex;justify-content:flex-end;z-index:20}
+.drawer[hidden]{display:none}
+.dpanel{width:min(520px,100%);height:100%;overflow:auto;background:var(--panel);padding:22px}
+.fields{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 14px;font-size:14px;margin:14px 0}
+.fields dt{color:var(--mut)}.fields dd{margin:0;white-space:pre-wrap}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.form .full{grid-column:1/-1}
+</style>
+<section class="view" id="v-requests" hidden>
+  <div class="bar2">
+    <div class="seg" id="rqfilter"><button data-f="open" class="on">Open</button><button data-f="all">All</button><button data-f="crit">Critical</button></div>
+    <input class="inp" id="rqq" placeholder="Search requests" style="width:min(240px,100%)">
+    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copyform">Copy public form link</button><button class="btn pri" id="newrq">Log a request</button></span>
+  </div>
+  <div class="board" id="board"><div class="empty">Loading Notion…</div></div>
+  <div class="card" style="margin-top:16px"><h2>Form links <small>your public GitHub pages; change only if you move them</small></h2>
+    <div class="form"><label>Tech request form link<input class="inp" id="lk-req" placeholder="https://… (Notion form share link)"></label><label>Training site<input class="inp" id="lk-comp" placeholder="https://…"></label><label>Leader check-in form link<input class="inp" id="lk-fb" placeholder="https://…"></label></div></div>
+</section>
+
+<section class="view" id="v-leaders" hidden>
+  <div class="bar2"><span style="color:var(--mut);font-size:14px;max-width:70ch">Post-service check-ins from your leads. Send them the form link after each Sunday; anything that needs you lands in your agenda.</span><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copyfb">Copy check-in form link</button><a class="btn" href="https://app.notion.com/p/431bab6a266781f58411c868a2e173b0" target="_blank" rel="noopener">Open in Notion ↗</a></span></div>
+  <div class="grid kpis" id="fbkpis"></div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card"><h2>Needs your attention</h2><div class="agenda" id="fbneeds"></div></div>
+    <div class="card"><h2>How your leads are doing <small>latest check-in each</small></h2><div class="agenda" id="fbleads"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>All check-ins</h2><div class="agenda" id="fblist"></div></div>
+</section>
+
+<section class="view" id="v-work" hidden>
+  <div class="card" style="margin-bottom:16px"><h2>Add a task</h2>
+    <form class="form" id="taskform">
+      <label class="full">Task<input class="inp" id="tk-t" required placeholder="e.g. Order spare AA batteries for wireless"></label>
+      <label>Priority<select class="inp" id="tk-p"><option>Mission critical</option><option selected>Important</option><option>Beneficial</option><option>E.E.</option></select></label>
+      <label>Category<select class="inp" id="tk-c"><option>Sunday Production</option><option>Volunteers</option><option>Training</option><option>Infrastructure</option><option>Content</option><option>Purchases</option><option>Admin</option></select></label>
+      <label>Due<input class="inp" type="date" id="tk-d"></label>
+      <label style="align-self:end"><button class="btn pri" type="submit">Add to Notion</button></label>
+    </form></div>
+  <div class="grid kpis" id="workcols" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
+  <div class="card" style="margin-top:16px"><h2>Suggested from your data</h2><div class="agenda" id="sugg"></div></div>
+</section>
+
+<style>
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.art{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);animation:rise .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms);transition:transform .15s,box-shadow .2s}
+.art:hover{transform:translateY(-2px);box-shadow:0 10px 30px -14px rgba(15,23,42,.35)}
+.art .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;background:var(--accbg)}
+.art h3{font-size:16px;line-height:1.25}.art .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.addcard{border-style:dashed;align-items:center;justify-content:center;min-height:150px;cursor:pointer;color:var(--mut);font-weight:600;background:transparent}
+.addcard b{font-size:34px;line-height:1;color:var(--acc)}
+.plist{display:grid;gap:6px;max-height:50vh;overflow:auto;margin-top:10px}
+.pitem{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2)}
+.pitem span{flex:1}
+</style>
+<section class="view" id="v-artifacts" hidden>
+  <div class="bar2"><input class="inp" id="artq" placeholder="Search your pinned artifacts" style="width:min(280px,100%)"><div class="seg" id="artfilter"></div><button class="btn pri" id="artadd" style="margin-left:auto">+ Add artifact</button></div>
+  <div class="agrid" id="artgrid"></div>
+  <p style="font-size:13px;color:var(--mut);margin-top:16px">Copying a link doesn't change who can open it. Private artifacts open only for you until you share them from their Share menu in Claude.</p>
+</section>
+</main></div></div>
+
+<style>
+.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:radial-gradient(1200px 600px at 20% 10%,#1e2a6b 0%,transparent 60%),radial-gradient(900px 500px at 90% 90%,#0e5c73 0%,transparent 55%),#0b0e14;overflow:auto}
+.login[hidden]{display:none}
+.lcard{width:min(420px,100%);background:rgba(19,24,35,.92);border:1px solid #2a3245;border-radius:22px;padding:32px;color:#e7eaf1;box-shadow:0 30px 80px -30px #000;animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
+.lcard h1{font:800 28px Manrope,Inter,sans-serif;margin:18px 0 6px}.lcard p{color:#94a0b4;margin:0 0 20px}
+.lmark{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#3d5afe,#22c3e6);box-shadow:0 10px 30px -8px #3d5afe;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4px)}}
+.lcard label{display:grid;gap:6px;font-size:13px;font-weight:600;color:#b8c1d3;margin-bottom:14px}
+.lcard input{min-height:48px;border-radius:12px;border:1px solid #2a3245;background:#0e131d;color:#fff;padding:0 14px;font-size:16px}
+.lcard button{width:100%;min-height:50px;border:0;border-radius:12px;background:#3d5afe;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer;margin-top:6px;transition:transform .12s,box-shadow .2s}
+.lcard button:hover{box-shadow:0 10px 24px -8px #3d5afe}.lcard button:active{transform:scale(.98)}
+.lerr{color:#ff8a80;font-size:14px;margin:10px 0 0}
+</style>
+<div class="login" id="login" hidden><form class="lcard" id="lgform"><div class="lmark"></div><h1>Media &amp; Tech Dashboard</h1><p>Oaks Church production team. Sign in with your church email and the team passcode.</p>
+ <label>Email<input id="lgemail" type="email" autocomplete="email" required></label>
+ <label>Your name<input id="lgname" autocomplete="name" placeholder="Shown on changes you make"></label>
+ <label>Team passcode<input id="lgcode" type="password" autocomplete="current-password" required></label>
+ <button id="lgbtn" type="submit">Sign in</button><p class="lerr" id="lgerr" hidden></p>
+ <p style="font-size:12px;margin:16px 0 0">No access yet? Ask Abner to add your email.</p></form></div>
+<div class="drawer" id="drawer" hidden><div class="dpanel" id="dpanel"></div></div>
+<style>.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw}.toast[hidden]{display:none}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:25;padding:16px}.modal[hidden]{display:none}.mbox{background:var(--panel);border-radius:16px;padding:22px;width:min(460px,100%)}</style>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+
+<script>
+{
+const PCO="Planning Center", NOTION="Notion", TZ="America/Chicago";
+const DS={req:"collection://431bab6a-2667-81fd-ac75-000bd09e1045",mod:"collection://431bab6a-2667-81ce-840c-000bb89491ab",comp:"collection://431bab6a-2667-8152-8a3c-000b1e15851c",task:"collection://431bab6a-2667-81ba-a13b-000b34ad3779",fb:"collection://431bab6a-2667-81a4-a824-000b07e063ac"};
+const WATCH=[
+ {st:"896527",name:"Weekend Experience",short:"Sunday",ahead:6,teams:{"3423350":"Media","3493387":"Photography"}},
+ {st:"921324",name:"Youth / 1st Wednesdays",short:"Youth",ahead:8,days:75,teams:{"3534371":"Photography","5424320":"Production","5424565":"Mic Team"}},
+ {st:"1457488",name:"Special Events",short:"Events",ahead:12,days:120,teams:{"5902781":"Audio/Visual","5902786":"Media","5902788":"Production","6736989":"Photography"}},
+ {st:"1826305",name:"Worship/Media Team Night",short:"Team Night",ahead:2,teams:{"7559659":"Media"}},
+ {st:"1829368",name:"Rehearsal Night",short:"Rehearsal",ahead:2,teams:{"7573986":"Media"}}];
+const DAYS=42, SITE="https://oaksmedia-mckinney.github.io/Media-Tech-Dashboard/", LIVE=true, TRAIN_URL=SITE;
+const VIEWS=[["dashboard","Dashboard","M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"],["seats","Open Seats","M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c5 0 9 2.5 9 5v3H3v-3c0-2.5 4-5 9-5z"],["team","Team","M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4zm8 0c-.3 0-.7 0-1.1.1 1.2.9 2.1 2.1 2.1 3.9v3h7v-3c0-2.7-5.3-4-8-4z"],["training","Training","M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2v4L12 21l7-3.8v-4L12 17z"],["requests","Requests","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8z"],["leaders","Leaders","M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"],["work","My Work","M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||"")?u:"";
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fmtD=(iso,o)=>iso?new Date(iso).toLocaleDateString("en-US",Object.assign({timeZone:TZ,month:"short",day:"numeric"},o||{})):"";
+const fmtT=iso=>iso?new Date(iso).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"}):"";
+const dayKey=iso=>new Date(iso).toLocaleDateString("en-CA",{timeZone:TZ});
+const today=new Date().toLocaleDateString("en-CA",{timeZone:TZ});
+const daysBetween=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4200)}
+function sync(state,t){document.body.classList.toggle("busy",state==="busy");$("pulse").className="pulse "+(state||"");$("synctxt").textContent=t}
+
+/* theme */
+const th=ls.get("hubTheme","");if(th)document.documentElement.dataset.theme=th;
+$("theme").onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");r.dataset.theme=cur==="dark"?"light":"dark";ls.set("hubTheme",r.dataset.theme)};
+
+/* nav */
+$("navlist").innerHTML=VIEWS.map(([k,l,p])=>`<a class="nav" href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="${p}"/></svg>${l}<b id="cnt-${k}" hidden></b></a>`).join("");
+$("mobnav").innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
+function route(){let h=location.hash.slice(1);if(!VIEWS.some(v=>v[0]===h))h="dashboard";VIEWS.forEach(([k,l])=>{$("v-"+k).hidden=k!==h;if(k===h)$("vtitle").textContent=l});document.querySelectorAll("[data-v]").forEach(a=>a.classList.toggle("on",a.dataset.v===h))}
+addEventListener("hashchange",route);route();
+function badge(k,n){const b=$("cnt-"+k);if(!b)return;b.hidden=!n;b.textContent=n}
+
+/* connector layer */
+let MCP=null;
+function unwrap(p){if(p==null)return p;if(typeof p==="string"){try{return JSON.parse(p)}catch(e){return p}}
+ if(p.structuredContent)return p.structuredContent;if(Array.isArray(p.content)){const t=p.content.map(c=>c.text||"").join("");try{return JSON.parse(t)}catch(e){return t}}return p}
+const API=(window.MTD_API||"").replace(/\/$/,"");let TOKEN=ls.get("mtdToken",""),ME=ls.get("mtdMe",null);
+async function call(server,tool,input){if(!MCP)throw new Error("Not signed in");
+ for(let i=0;;i++){const r=await fetch(API+"/api/hub/call",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({server,tool,input})});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401){signOut(d.error||"Please sign in again.");throw new Error(d.error||"Signed out")}
+  if(r.status===429&&i<4){sync("busy","Planning Center asked us to slow down, retrying…");await new Promise(z=>setTimeout(z,2500*(i+1)));continue}
+  if(!r.ok)throw new Error(d.error||("Error "+r.status));return d}}
+async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;try{out[k]=await fn(items[k])}catch(e){out[k]={__err:e}}}}));return out}
+async function rows(ds,opts){const r=await call(NOTION,"notion-query-data-sources",{data:Object.assign({mode:"rows",data_source_url:ds,limit:100},opts||{})});return (r&&r.results)||[]}
+const nd=(r,k)=>{const v=r[k];if(v&&typeof v==="object")return v.start||"";return v||r["date:"+k+":start"]||""};
+
+/* state */
+const S=ls.get("hubCache2",{plans:[],roster:{},persons:{},hist:{},histAt:0,req:[],tasks:[],mods:[],comps:[],at:0});
+let stFilter="all",teamFilter=null,rqFilter="open";
+
+/* ---------- PCO load ---------- */
+async function loadPCO(){
+ await pool(WATCH.filter(w=>w.allTeams),2,W=>{delete S.roster[W.st];return ensureRoster(W.st)});
+ const plans=[];
+ await pool(WATCH,3,async W=>{
+  const r=await call(PCO,"services_plans",{service_type_id:W.st,filter:"future",order_by:"sort_date",per_page:W.ahead,output_fields:["id","dates","sort_date","needed_positions_count","plan_people_count","title"],include:["plan_times"]});
+  const PT={};(r.included||[]).forEach(i=>{if(i.type==="PlanTime"&&(i.attributes.time_type||"service")==="service")PT[i.id]=i.attributes.starts_at});
+  (r.data||[]).forEach(p=>{const a=p.attributes||{};const times=((p.relationships&&p.relationships.plan_times&&p.relationships.plan_times.data)||[]).map(t=>PT[t.id]).filter(Boolean).sort().map(fmtT);if(daysBetween(today,a.sort_date)<=(W.days||DAYS))plans.push({st:W.st,stName:W.short,id:p.id,date:a.sort_date,dates:a.dates,title:a.title,needed:a.needed_positions_count||0,url:safeUrl(p.links&&p.links.html)||"https://services.planningcenteronline.com/plans/"+p.id,open:[],people:[],times})})});
+ await pool(plans,2,async P=>{const W=WATCH.find(w=>w.st===P.st);
+  const jobs=[call(PCO,"services_plan_people",{service_type_id:P.st,plan_id:P.id,per_page:100,include:["person"],output_fields:["id","name","status","team_position_name","decline_reason"]})];
+  if(P.needed)jobs.push(call(PCO,"services_needed_positions",{service_type_id:P.st,plan_id:P.id,per_page:100}));
+  const [pp,np]=await Promise.all(jobs);
+  P.people=(pp.data||[]).map(x=>({ppid:x.id,pid:x.relationships?.person?.data?.id,name:x.attributes.name,status:x.attributes.status,pos:x.attributes.team_position_name,team:x.relationships?.team?.data?.id}));
+  if(np){const times={};(np.included||[]).forEach(i=>{if(i.type==="PlanTime")times[i.id]=i.attributes});
+   P.open=(np.data||[]).filter(x=>W.teams[x.relationships?.team?.data?.id]).map(x=>{const tid=x.relationships.team.data.id;const tm=x.relationships?.time?.data;const t=tm&&times[tm.id];return{id:x.id,team:tid,teamName:W.teams[tid],pos:x.attributes.team_position_name,qty:x.attributes.quantity||1,time:t?fmtT(t.starts_at):""}})}});
+ plans.sort((a,b)=>a.date.localeCompare(b.date));S.plans=plans;
+}
+async function ensureRoster(st){if(S.roster[st])return;const W=WATCH.find(w=>w.st===st);
+ const r=await call(PCO,"services_teams",{service_type_id:st,include:["people"],per_page:100,output_fields:["id","name","archived_at"]});
+ if(W.allTeams)(r.data||[]).forEach(t=>{if(!t.attributes.archived_at)W.teams[t.id]=(t.attributes.name||"Team").trim()});
+ (r.included||[]).forEach(i=>{if(i.type==="Person")S.persons[i.id]=i.attributes.full_name||((i.attributes.first_name||"")+" "+(i.attributes.last_name||""))});
+ const m={};(r.data||[]).forEach(t=>{if(W.teams[t.id])m[t.id]=(t.relationships?.people?.data||[]).map(p=>p.id).filter(id=>!/deactivate/i.test(S.persons[id]||""))});S.roster[st]=m}
+async function loadHistory(){
+ await pool(WATCH,2,async W=>{await ensureRoster(W.st);
+  const r=await call(PCO,"services_plans",{service_type_id:W.st,filter:"past",order_by:"-sort_date",per_page:8,output_fields:["id","sort_date"]});
+  const ps=(r.data||[]);S.histPlans=S.histPlans||{};S.histPlans[W.st]=ps.length;
+  await pool(ps,2,async p=>{const pp=await call(PCO,"services_plan_people",{service_type_id:W.st,plan_id:p.id,per_page:100,output_fields:["id","name","status","team_position_name"]});
+   (pp.data||[]).forEach(x=>{const tid=x.relationships?.team?.data?.id;if(!W.teams[tid])return;if(x.attributes.status==="declined")return;const pid=x.relationships?.person?.data?.id;if(!pid)return;
+    S.persons[pid]=S.persons[pid]||x.attributes.name;(S.hist[pid]=S.hist[pid]||[]).push({date:p.attributes.sort_date,pos:x.attributes.team_position_name,team:tid,st:W.st})})})});
+ Object.values(S.hist).forEach(a=>{const seen=new Set();a.sort((x,y)=>y.date.localeCompare(x.date));for(let i=a.length-1;i>=0;i--){const k=a[i].date+a[i].pos;if(seen.has(k))a.splice(i,1);else seen.add(k)}});
+ S.histAt=Date.now()}
+
+/* ---------- Notion load ---------- */
+async function loadNotion(){S.fb=await rows(DS.fb,{sort:[{property:"Submitted",direction:"descending"}]}).catch(()=>S.fb||[]);const [rq,tk,md,cp]=await Promise.all([
+  rows(DS.req,{sort:[{property:"Submitted",direction:"descending"}]}),
+  rows(DS.task,{sort:[{property:"Created",direction:"descending"}]}),
+  rows(DS.mod,{sort:[{property:"Order",direction:"ascending"}]}),
+  rows(DS.comp,{sort:[{property:"Logged",direction:"descending"}]})]);
+ S.req=rq;S.tasks=tk;S.mods=md;S.comps=cp}
+
+/* ---------- derived ---------- */
+const OPEN_ST=["New","Triage","Scheduled","In Progress","Waiting on Parts"];
+const isCrit=r=>/^Critical/.test(r.Urgency||"");
+function modPositions(){const m={};S.mods.forEach(x=>{(x["PCO Positions"]||"").split(",").map(s=>s.trim()).filter(Boolean).forEach(p=>{(m[p]=m[p]||[]).push(x.Module)})});return m}
+function trainedFor(name,pos){const mp=modPositions()[pos]||[];const n=norm(name);return S.comps.some(c=>norm(c["Volunteer Name"])===n&&mp.includes(c.Module))}
+function logged(name){const n=norm(name);return S.comps.filter(c=>norm(c["Volunteer Name"])===n)}
+function upcomingCount(pid){return S.plans.filter(p=>p.people.some(x=>x.pid===pid&&x.status!=="declined")).length}
+function teamKeys(){const out=[];WATCH.forEach(W=>Object.entries(W.teams).forEach(([id,n])=>out.push({st:W.st,id,label:W.short+" · "+n})));return out}
+function watchedPeople(P){const W=WATCH.find(w=>w.st===P.st);return P.people.filter(x=>W.teams[x.team])}
+
+/* ---------- render: dashboard ---------- */
+function agendaItems(){const it=[];const soon=S.plans.filter(p=>daysBetween(today,p.date)<=14);
+ soon.forEach(p=>{const o=p.open.reduce((a,b)=>a+b.qty,0);if(o)it.push({p:daysBetween(today,p.date)<=7?1:2,t:`Fill ${o} open seat${o>1?"s":""} for ${p.stName} ${fmtD(p.date,{weekday:"short"})}`,s:p.open.slice(0,4).map(x=>x.pos).join(", ")+(p.open.length>4?"…":""),h:"#seats"});
+  const u=watchedPeople(p).filter(x=>x.status==="unconfirmed");if(u.length)it.push({p:daysBetween(today,p.date)<=7?1:3,t:`${u.length} unconfirmed for ${p.stName} ${fmtD(p.date)}`,s:"Nudge: "+u.slice(0,4).map(x=>x.name).join(", "),h:"#seats"});
+  const d=watchedPeople(p).filter(x=>x.status==="declined");if(d.length)it.push({p:2,t:`${d.length} declined for ${p.stName} ${fmtD(p.date)}`,s:d.map(x=>x.name+" ("+x.pos+")").join(", "),h:"#seats"})});
+ const crit=S.req.filter(r=>OPEN_ST.includes(r.Status)&&isCrit(r));if(crit.length)it.push({p:1,t:`${crit.length} critical tech request${crit.length>1?"s":""}`,s:crit.map(r=>r.Request).slice(0,3).join(" · "),h:"#requests"});
+ const nw=S.req.filter(r=>r.Status==="New");if(nw.length)it.push({p:2,t:`Triage ${nw.length} new request${nw.length>1?"s":""}`,s:nw.map(r=>r.Request).slice(0,3).join(" · "),h:"#requests"});
+ const due=S.req.filter(r=>OPEN_ST.includes(r.Status)&&nd(r,"Needed By")&&daysBetween(today,nd(r,"Needed By"))<=7);due.forEach(r=>it.push({p:2,t:`Request due ${fmtD(nd(r,"Needed By"))}: ${r.Request}`,s:(r["Requester Name"]||"")+(r.Location?" · "+r.Location:""),h:"#requests"}));
+ const so=S.comps.filter(c=>c["Verified by Abner"]!=="__YES__"&&c["Verified by Abner"]!==true);if(so.length)it.push({p:3,t:`Sign off ${so.length} training completion${so.length>1?"s":""}`,s:so.slice(0,3).map(c=>c["Volunteer Name"]+" · "+c.Module).join(", "),h:"#training"});
+ const unl=S.req.filter(r=>OPEN_ST.includes(r.Status)&&!r.Urgency);if(unl.length)it.push({p:2,t:`Label urgency on ${unl.length} request${unl.length>1?"s":""}`,s:unl.map(r=>r.Request).slice(0,3).join(" · "),h:"#requests"});
+ const fn=(S.fb||[]).filter(fbNeeds);if(fn.length){const hot=fn.filter(f=>/empty/.test(f["How are you doing"]||"")||(rate(f)&&rate(f)<=2));it.push({p:hot.length?1:2,t:`Follow up with ${fn.length} lead${fn.length>1?"s":""}`,s:fn.slice(0,3).map(f=>(f["Your Name"]||"")+(f["How can Abner help"]?": "+f["How can Abner help"]:"")).join(" · "),h:"#leaders"})}
+ return it.sort((a,b)=>a.p-b.p)}
+function myTasksSoon(){return S.tasks.filter(t=>t.Status!=="Done").filter(t=>{const d=nd(t,"Due");return d&&daysBetween(today,d)<=7}).map(t=>({p:t.Priority==="Mission critical"?1:t.Priority==="Important"?2:3,t:t.Task,s:"Due "+fmtD(nd(t,"Due"),{weekday:"short"})+" · "+(t.Priority||""),h:"#work"}))}
+function renderDash(){
+ const sun=S.plans.filter(p=>p.st==="896527");const next=sun[0];
+ const open6=S.plans.reduce((a,p)=>a+p.open.reduce((x,y)=>x+y.qty,0),0);
+ const nextOpen=next?next.open.reduce((x,y)=>x+y.qty,0):0;
+ const four=sun.slice(0,4);let fil=0,tot=0;four.forEach(p=>{const w=watchedPeople(p).filter(x=>x.status!=="declined").length;const o=p.open.reduce((x,y)=>x+y.qty,0);fil+=w;tot+=w+o});
+ const unconf=S.plans.filter(p=>daysBetween(today,p.date)<=14).reduce((a,p)=>a+watchedPeople(p).filter(x=>x.status==="unconfirmed").length,0);
+ const openRq=S.req.filter(r=>OPEN_ST.includes(r.Status));const crit=openRq.filter(isCrit).length;
+ const allRoster=new Set();Object.values(S.roster).forEach(m=>Object.values(m).forEach(a=>a.forEach(id=>allRoster.add(id))));
+ const req2=S.mods.filter(m=>m.Level==="Required for everyone").map(m=>m.Module);
+ const trainedN=[...allRoster].filter(id=>req2.length&&req2.every(mm=>logged(S.persons[id]).some(c=>c.Module===mm))).length;
+ const due=myTasksSoon().length;
+ const k=[
+  {l:"Open seats · next 6 wks",v:open6,s:next?`${nextOpen} for Sunday ${fmtD(next.date)}`:"",c:nextOpen?"alert":""},
+  {l:"Sunday fill rate · next 4",v:tot?Math.round(fil/tot*100)+"%":"–",s:`${fil} of ${tot} seats`,c:tot&&fil/tot<.75?"bad":""},
+  {l:"Unconfirmed · 14 days",v:unconf,s:"people to nudge",c:unconf?"alert":""},
+  {l:"Open tech requests",v:openRq.length,s:crit?`${crit} critical`:"none critical",c:crit?"bad":""},
+  {l:"Required training done",v:allRoster.size?Math.round(trainedN/allRoster.size*100)+"%":"–",s:`${trainedN} of ${allRoster.size} rostered`},
+  {l:"My tasks due this week",v:due,s:S.tasks.filter(t=>t.Status!=="Done").length+" open in total"}];
+ $("kpis").innerHTML=k.map(x=>`<div class="card kpi ${x.c||""}"><div class="l">${x.l}</div><div class="v">${esc(x.v)}</div><div class="s">${esc(x.s)}</div></div>`).join("");
+ $("strip").innerHTML=S.plans.length?S.plans.map(p=>{const w=watchedPeople(p);const c=w.filter(x=>x.status==="confirmed").length,u=w.filter(x=>x.status==="unconfirmed").length,o=p.open.reduce((x,y)=>x+y.qty,0);const t=c+u+o||1;
+  return `<a class="srow" href="#seats" style="text-decoration:none;color:inherit"><span class="d">${fmtD(p.date,{weekday:"short"})}<small>${esc(p.stName)}</small></span><span class="sbar"><i class="f" style="width:${c/t*100}%"></i><i class="u" style="width:${u/t*100}%"></i><i class="o" style="width:${o/t*100}%"></i></span><span class="n">${o?`<b style="color:var(--or2)">${o} open</b>`:"Full"}</span></a>`}).join(""):`<div class="empty">${S.at?"No plans in the next 6 weeks.":"Waiting for Planning Center…"}</div>`;
+ $("covnote").textContent=S.plans.length+" plans · Sundays 6 wks, Youth 10 wks, Events 4 mo";
+ const ag=[...agendaItems(),...myTasksSoon()].sort((a,b)=>a.p-b.p).slice(0,9);
+ $("agenda").innerHTML=ag.length?ag.map(a=>`<a class="ag p${a.p}" href="${a.h}"><span class="dot"></span><span>${esc(a.t)}<small>${esc(a.s)}</small></span></a>`).join(""):`<div class="empty">${S.at?"Nothing urgent. Nice work.":"Waiting for your data…"}</div>`;
+ const by={};OPEN_ST.concat(["Done"]).forEach(s=>by[s]=0);S.req.forEach(r=>{if(r.Status in by)by[r.Status]++});const mx=Math.max(1,...Object.values(by));
+ $("reqmini").innerHTML=Object.entries(by).map(([s,n])=>`<div class="mrow"><span>${s}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join("");
+ renderHealth();badge("seats",open6);badge("requests",openRq.length);badge("training",S.comps.filter(c=>c["Verified by Abner"]!=="__YES__"&&c["Verified by Abner"]!==true).length)}
+function renderHealth(){if(!S.histAt){return}
+ const ids=new Set();Object.values(S.roster).forEach(m=>Object.values(m).forEach(a=>a.forEach(i=>ids.add(i))));
+ const burn=[...ids].filter(id=>upcomingCount(id)>=4);const quiet=[...ids].filter(id=>!(S.hist[id]||[]).length&&!upcomingCount(id));
+ const thin=benchData().filter(b=>b.n<=2&&!/trainee|shadow/i.test(b.pos));
+ const li=(arr,f)=>arr.length?`<div class="people">${arr.slice(0,14).map(f).join("")}${arr.length>14?`<span class="pp">+${arr.length-14} more</span>`:""}</div>`:'<div class="empty">None</div>';
+ $("health").innerHTML=`<h3 style="font-size:14px;margin:0 0 6px">Serving 4+ of the next 6 weeks <span class="chip red">${burn.length}</span></h3>${li(burn,id=>`<span class="pp u">${esc(S.persons[id])} · ${upcomingCount(id)}</span>`)}
+ <h3 style="font-size:14px;margin:14px 0 6px">On a roster but quiet (no serves in last 8, none upcoming) <span class="chip or">${quiet.length}</span></h3>${li(quiet,id=>`<span class="pp">${esc(S.persons[id])}</span>`)}
+ <h3 style="font-size:14px;margin:14px 0 6px">Thin seats (2 or fewer people) <span class="chip red">${thin.length}</span></h3>${li(thin,b=>`<span class="pp d" style="text-decoration:none">${esc(b.label)} · ${b.n}</span>`)}`}
+
+/* ---------- render: seats ---------- */
+function renderSeats(){
+ $("stfilter").innerHTML=[["all","All"]].concat(WATCH.map(w=>[w.st,w.short])).map(([k,l])=>`<button data-st="${k}" class="${stFilter===k?"on":""}">${esc(l)}</button>`).join("");
+ const ps=S.plans.filter(p=>stFilter==="all"||p.st===stFilter);const pend=ls.get("hubPending",{});
+ $("seatlist").innerHTML=ps.length?ps.map(p=>{const w=watchedPeople(p);const o=p.open.reduce((a,b)=>a+b.qty,0);const dec=w.filter(x=>x.status==="declined");
+  return `<div class="card plan"><h3>${fmtD(p.date,{weekday:"long",month:"long"})}<span class="chip">${esc(p.stName)}</span>${o?`<span class="chip or">${o} open</span>`:'<span class="chip grn">Full</span>'}<a href="${esc(p.url)}" target="_blank" rel="noopener">Open in PCO ↗</a></h3>
+  ${pend[p.id]?(()=>{const v=typeof pend[p.id]==="object"?pend[p.id]:{n:+pend[p.id],trims:[]};return `<div class="ag p2" style="margin-top:10px;align-items:center"><span class="dot" style="margin-top:0"></span><span style="flex:1">${v.n} request${v.n>1?"s":""} you added here ${v.n>1?"haven't":"hasn't"} been sent yet${v.trims.length?`<small>Before sending: ${esc(v.trims.join(" · "))}</small>`:""}</span>`})()+`<a class="btn sm pri" href="${esc(p.url)}" target="_blank" rel="noopener" data-sent="${p.id}">Send in PCO ↗</a></div>`:""}
+  ${groupSlots(p).map(g=>`<div class="slot" id="slot-${g.key}"><div class="hd"><strong>${esc(g.pos)}</strong><span class="chip">${esc(g.teamName)}</span>${g.times.length?g.times.map(t=>`<span class="chip">${esc(t)}</span>`).join(""):""}${g.qty>1?`<span class="chip or">×${g.qty}</span>`:""}<span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" data-pick="${p.id}|${g.key}">Pick person</button><button class="btn sm pri" data-sug="${p.id}|${g.key}">Suggest volunteers</button></span></div><div class="cands" id="c-${g.key}"></div></div>`).join("")}
+  ${dec.map(d=>`<div class="slot"><div class="hd"><strong>${esc(d.pos)}</strong><span class="chip red">${esc(d.name)} declined</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" data-pick="${p.id}|dec-${d.ppid}">Pick person</button><button class="btn sm" data-sug="${p.id}|dec-${d.ppid}">Find a replacement</button></span></div><div class="cands" id="c-dec-${d.ppid}"></div></div>`).join("")}
+  <div style="font-size:12px;font-weight:600;color:var(--mut);margin-top:14px">Already scheduled</div><div class="roster" style="margin-top:6px">${w.slice().sort((a,b)=>a.pos.localeCompare(b.pos)).map(x=>`<span class="pp ${x.status[0]}"><b>${esc(x.pos)}</b> · ${esc(x.name)}${x.status==="unconfirmed"?" (pending)":""}</span>`).join("")||'<span class="empty">Nobody scheduled yet on these teams.</span>'}</div></div>`}).join(""):'<div class="empty">No upcoming plans for this filter.</div>'}
+function groupSlots(P){const m={};P.open.forEach(s=>{const k="g"+P.id+"-"+s.team+"-"+s.pos.replace(/[^\w]/g,"_");const g=m[k]=m[k]||{key:k,team:s.team,teamName:s.teamName,pos:s.pos,times:[],ids:[],qty:0};g.ids.push(s.id);if(s.time&&!g.times.includes(s.time))g.times.push(s.time);g.qty=Math.max(g.qty,s.qty)});return Object.values(m)}
+async function suggest(planId,slotId){
+ const P=S.plans.find(p=>p.id===planId);const slot=slotFor(P,slotId);
+ const box=$("c-"+slotId);box.innerHTML='<div class="empty">Ranking volunteers…</div>';
+ try{await ensureRoster(P.st);if(!S.histAt)await loadHistory()}catch(e){box.innerHTML=`<div class="empty">Couldn't load roster: ${esc(e.message)}</div>`;return}
+ const onPlan=new Set(P.people.filter(x=>x.status!=="declined").map(x=>x.pid));const declined=new Set(P.people.filter(x=>x.status==="declined").map(x=>x.pid));
+ const pool0=(S.roster[P.st]&&S.roster[P.st][slot.team])||[];const open=/trainee|shadow/i.test(slot.pos);
+ let C=pool0.filter(id=>!onPlan.has(id)&&!declined.has(id)).map(id=>{const h=S.hist[id]||[];const same=h.filter(x=>x.pos===slot.pos).length;const anyT=h.filter(x=>x.team===slot.team).length;const last=h[0]&&h[0].date;const rest=last?daysBetween(last,P.date):90;const up=upcomingCount(id);const tr=trainedFor(S.persons[id],slot.pos);
+  let sc=Math.min(same,4)*12+(tr?25:0)+Math.min(rest,60)/3+(anyT?8:0)-up*10;if(!same&&!tr&&!open)sc-=15;
+  const why=[];if(same)why.push(`<span class="chip grn">Served this seat ${same}×</span>`);else if(!open)why.push('<span class="chip">New to this seat</span>');if(tr)why.push('<span class="chip blu">Training logged</span>');why.push(`<span class="chip">${last?"Last served "+fmtD(last):"No recent serves"}</span>`);if(up)why.push(`<span class="chip ${up>=3?"red":""}">${up} upcoming</span>`);
+  return{id,name:S.persons[id]||"Unknown",sc,why}}).sort((a,b)=>b.sc-a.sc).slice(0,8);
+ if(!C.length){box.innerHTML='<div class="empty">Everyone on this team is already on this plan or declined. Add people to the team in PCO.</div>';return}
+ await pool(C,4,async c=>{try{const b=await call(PCO,"services_blockouts",{person_id:c.id,filter:["future"],per_page:25,output_fields:["starts_at","ends_at","repeat_frequency","description","reason"]});
+  const dk=dayKey(P.date);(b.data||[]).forEach(x=>{const a=x.attributes;const s=dayKey(a.starts_at),e=dayKey(a.ends_at||a.starts_at);if(s<=dk&&e>=dk){c.blocked=true}else if(a.repeat_frequency&&a.repeat_frequency!=="no_repeat"&&s<=dk){c.recur=true}})}catch(e){c.bchk=true}});
+ C.forEach(c=>{if(c.blocked){c.sc-=200;c.why.unshift('<span class="chip red">Blocked out</span>')}else if(c.recur){c.sc-=20;c.why.unshift('<span class="chip yel">Recurring blockout, check</span>')}else if(!c.bchk)c.why.unshift('<span class="chip grn">Available</span>')});
+ C.sort((a,b)=>b.sc-a.sc);
+ box.innerHTML=C.map(c=>`<div class="cand ${c.blocked?"block":""}"><div><strong>${esc(c.name)}</strong> <a href="https://services.planningcenteronline.com/people/AC${esc(c.id)}" target="_blank" rel="noopener" style="font-size:12px">PCO ↗</a><div class="why">${c.why.join("")}</div></div><button class="btn sm ${c.blocked?"":"pri"}" data-sch="${P.id}|${esc(slotId)}|${esc(c.id)}">Schedule</button></div>`).join("");
+ box._slot=slot}
+function slotFor(P,slotId){let slot=groupSlots(P).find(g=>g.key===slotId);
+ if(!slot&&slotId.startsWith("dec-")){const d=P.people.find(x=>"dec-"+x.ppid===slotId);slot={key:slotId,ids:[],team:d.team,pos:d.pos,teamName:WATCH.find(w=>w.st===P.st).teams[d.team],qty:1,times:[]}}return slot}
+async function pick(planId,slotId){const P=S.plans.find(p=>p.id===planId);const slot=slotFor(P,slotId);const box=$("c-"+slotId);box._slot=slot;
+ box.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" data-pq="${esc(planId)}|${esc(slotId)}" placeholder="Search ${esc(slot.teamName)} by name…" style="flex:1;min-width:200px" autofocus><button class="btn sm" data-pall="${esc(planId)}|${esc(slotId)}">Search everyone in PCO</button></div><div class="cands" data-pres></div>`;
+ try{await ensureRoster(P.st)}catch(e){}box.querySelector("input").focus();pickList(P,slotId,"")}
+function pickRow(P,slotId,id,note){const on=P.people.find(x=>x.pid===id&&x.status!=="declined");const h=S.hist[id]||[];const last=h[0]&&h[0].date;
+ return `<div class="cand"><div><strong>${esc(S.persons[id]||"Unknown")}</strong><div class="why">${note?`<span class="chip">${esc(note)}</span>`:""}${on?`<span class="chip red">Already on this plan (${esc(on.pos)})</span>`:""}<span class="chip">${last?"Last served "+fmtD(last):"No recent serves"}</span>${upcomingCount(id)?`<span class="chip">${upcomingCount(id)} upcoming</span>`:""}</div></div><button class="btn sm pri" data-sch="${P.id}|${esc(slotId)}|${esc(id)}">Schedule</button></div>`}
+function pickList(P,slotId,q){const box=$("c-"+slotId);const res=box.querySelector("[data-pres]");if(!res)return;const slot=box._slot;const n=norm(q);
+ const ids=((S.roster[P.st]&&S.roster[P.st][slot.team])||[]).filter(id=>!n||norm(S.persons[id]).includes(n)).sort((a,b)=>(S.persons[a]||"").localeCompare(S.persons[b]||""));
+ res.innerHTML=ids.length?ids.slice(0,25).map(id=>pickRow(P,slotId,id,"")).join(""):`<div class="empty">No one on ${esc(slot.teamName)} matches. Try "Search everyone in PCO".</div>`}
+async function pickAll(planId,slotId){const P=S.plans.find(p=>p.id===planId);const box=$("c-"+slotId);const q=(box.querySelector("input").value||"").trim();const res=box.querySelector("[data-pres]");
+ if(q.length<2){toast("Type at least 2 letters of a name");return}res.innerHTML='<div class="empty">Searching Planning Center…</div>';
+ const parts=q.split(/\s+/);const queries=parts.length>1?[{first_name:parts[0]+"%",last_name:parts.slice(1).join(" ")+"%"}]:[{first_name:q+"%"},{last_name:q+"%"}];
+ try{const found=new Map();for(const f of queries){const r=await call(PCO,"people_search",Object.assign({status:"active",per_page:25,output_fields:["id","first_name","last_name"]},f));(r.data||[]).forEach(x=>{const nm=((x.attributes.first_name||"")+" "+(x.attributes.last_name||"")).trim();S.persons[x.id]=S.persons[x.id]||nm;found.set(x.id,nm)})}
+  const onTeam=new Set((S.roster[P.st]&&S.roster[P.st][box._slot.team])||[]);
+  res.innerHTML=found.size?[...found.keys()].slice(0,25).map(id=>pickRow(P,slotId,id,onTeam.has(id)?"On this team":"Not on this team yet")).join(""):'<div class="empty">No active people match in Planning Center.</div>'}
+ catch(e){res.innerHTML=`<div class="empty">Search failed: ${esc(e.message)}</div>`}}
+function planTimes(P){return (P.times&&P.times.length)?P.times:[...new Set(P.open.map(x=>x.time).filter(Boolean))]}
+function confirmSchedule(planId,slotId,pid){const P=S.plans.find(p=>p.id===planId);const box=$("c-"+slotId);const slot=box._slot;const W=WATCH.find(w=>w.st===P.st);
+ $("mbox").innerHTML=`<h3 style="font-size:20px">Schedule ${esc(S.persons[pid])}?</h3>${((S.roster[P.st]&&S.roster[P.st][slot.team])||[]).includes(pid)?"":`<p style="font-size:13px;color:var(--yel);margin:4px 0">${esc(S.persons[pid])} isn't on ${esc(slot.teamName)} in PCO. If Planning Center refuses, add them to the team in Services first.</p>`}<p>${esc(slot.pos)} · ${esc(W.name)} · ${fmtD(P.date,{weekday:"long",month:"long"})}</p>${planTimes(P).length>1?`<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px"><legend style="font-weight:600;font-size:13px;padding:0 6px">Which services will they serve?</legend>
+  ${planTimes(P).map(t=>`<label style="display:flex;gap:10px;align-items:center;min-height:32px"><input type="checkbox" name="mtime" value="${esc(t)}" ${!(slot.times&&slot.times.length)||slot.times.includes(t)?"checked":""} style="width:20px;height:20px;accent-color:var(--acc)">${esc(t)} service${slot.times&&slot.times.includes(t)?' <span class="chip or">open</span>':""}</label>`).join("")}</fieldset>`:""}
+ <p style="font-size:13px;color:var(--mut)">Planning Center's connector adds people to every service on the plan. If you uncheck a service, the hub reminds you to untick it for them in PCO before you click Send. No email goes out until then.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" id="mno">Cancel</button><button class="btn pri" id="myes">Schedule</button></div>`;
+ $("modal").hidden=false;$("mno").onclick=()=>$("modal").hidden=true;
+ $("myes").onclick=async()=>{const boxes=[...document.querySelectorAll('input[name=mtime]')];const skip=boxes.filter(b=>!b.checked).map(b=>b.value);if(boxes.length&&skip.length===boxes.length){toast("Pick at least one service");return}$("myes").disabled=true;$("myes").textContent="Scheduling…";
+  try{const r=await call(PCO,"services_plan_people_create",{service_type_id:P.st,plan_id:P.id,assignments:[{person_id:pid,team_id:slot.team,team_position_name:slot.pos}]});
+   const txt=JSON.stringify(r);const ok=/"scheduled"/.test(txt)&&!/"failed"/.test(txt);const already=/already_scheduled/.test(txt);
+   if(!ok&&!already)$("modal").hidden=true;if(already)$("modal").hidden=true;if(ok||already){if(already){toast(S.persons[pid]+" was already on this plan")}else{const pend=ls.get("hubPending",{});const cur=typeof pend[P.id]==="object"&&pend[P.id]?pend[P.id]:{n:+pend[P.id]||0,trims:[]};cur.n++;if(skip.length)cur.trims.push(S.persons[pid]+": untick "+skip.join(" & "));pend[P.id]=cur;ls.set("hubPending",pend);
+     $("mbox").innerHTML=`<div style="width:52px;height:52px;border-radius:50%;background:var(--grnbg);color:var(--grn);display:grid;place-items:center;font-size:26px;margin-bottom:10px">✓</div><h3 style="font-size:20px">${esc(S.persons[pid])} is on the plan</h3><p>${esc(slot.pos)} · ${fmtD(P.date,{weekday:"long",month:"long"})}</p>${skip.length?`<p style="font-size:14px;padding:10px 12px;border-radius:10px;background:var(--orbg);color:var(--or2)"><b>First:</b> in PCO, open ${esc(S.persons[pid])} on this plan and untick the <b>${esc(skip.join(" & "))}</b> service.</p>`:""}<p style="font-size:14px;color:var(--mut)">Planning Center hasn't emailed them yet. Open the plan and click <b>Send</b> on the unsent notifications so they get the request.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" id="mdone">Later</button><a class="btn pri" id="msend" href="${esc(P.url)}" target="_blank" rel="noopener">Send in PCO ↗</a></div>`;
+     $("modal").hidden=false;$("mdone").onclick=()=>$("modal").hidden=true;$("msend").onclick=()=>{const pd=ls.get("hubPending",{});delete pd[P.id];ls.set("hubPending",pd);$("modal").hidden=true;renderSeats()}}
+    if(!already)P.people.push({pid,name:S.persons[pid],status:"unconfirmed",pos:slot.pos,team:slot.team});const ids=slot.ids||[slotId];P.open.forEach(x=>{if(ids.includes(x.id))x.qty--});P.open=P.open.filter(x=>x.qty>0);ls.set("hubCache2",S);renderAll()}
+   else toast("PCO did not schedule them: "+(txt.match(/"(?:reason|error|message)":"([^"]+)/)||[,"unknown reason"])[1])}
+  catch(e){$("modal").hidden=true;toast("Couldn't schedule: "+e.message)}}}
+
+/* ---------- render: team ---------- */
+function benchData(){const out=[];WATCH.forEach(W=>Object.entries(W.teams).forEach(([tid,tn])=>{const m={};Object.entries(S.hist).forEach(([pid,h])=>h.filter(x=>x.team===tid).forEach(x=>{(m[x.pos]=m[x.pos]||new Set()).add(pid)}));Object.entries(m).forEach(([pos,set])=>out.push({tid,st:W.st,pos,n:set.size,label:W.short+" "+pos}))}));return out}
+function inactiveList(){if(!S.year)return[];const m={};teamKeys().forEach(k=>((S.roster[k.st]&&S.roster[k.st][k.id])||[]).forEach(id=>{(m[id]=m[id]||[]).push(k.label)}));
+ return Object.entries(m).filter(([id])=>!S.year.last[id]&&!upcomingCount(id)).map(([id,t])=>({id,name:S.persons[id]||"Unknown",teams:t})).sort((a,b)=>a.name.localeCompare(b.name))}
+function renderYear(){const L=inactiveList();
+ $("yearnote").textContent=S.year?`${L.length} people · scanned ${S.year.plans} services since ${fmtD(S.year.cut,{year:"numeric"})} · ${new Date(S.year.at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:"not scanned yet";
+ $("yearscan").textContent=S.year?"Scan again":"Scan the last 12 months";
+ $("yearbody").innerHTML=S.year?(L.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.teams.join(", "))}</td><td>None since ${fmtD(S.year.cut,{year:"numeric"})}</td><td><a href="https://people.planningcenteronline.com/people/AC${esc(r.id)}" target="_blank" rel="noopener">People profile ↗</a> · <a href="https://services.planningcenteronline.com/people/AC${esc(r.id)}" target="_blank" rel="noopener">Services ↗</a></td></tr>`).join("")||'<tr><td colspan="4" class="empty">Everyone on your teams has been scheduled in the last 12 months.</td></tr>'):'<tr><td colspan="4" class="empty">Run the scan. It reads every watched service from the last 12 months, so it takes a minute or two.</td></tr>'}
+async function scanYear(){if(!MCP){toast("Connectors not loaded yet");return}const b=$("yearscan");b.disabled=true;const prog=$("yearprog");
+ try{const cut=new Date(Date.now()-365*864e5).toISOString();prog.textContent="Loading rosters…";await pool(WATCH,2,W=>ensureRoster(W.st));
+  const all=[];await pool(WATCH,2,async W=>{let pg=null,stop=false;do{const r=await call(PCO,"services_plans",Object.assign({service_type_id:W.st,filter:"past",order_by:"-sort_date",per_page:100,output_fields:["id","sort_date"]},pg?{page_after:pg}:{}));
+   (r.data||[]).forEach(p=>{if(p.attributes.sort_date>=cut)all.push({st:W.st,id:p.id,date:p.attributes.sort_date});else stop=true});pg=!stop&&r.has_more?r.next_page_token:null}while(pg)});
+  const last={};let done=0;prog.textContent=`Scanning ${all.length} services…`;
+  const res=await pool(all,2,async P=>{let pg=null;do{const r=await call(PCO,"services_plan_people",Object.assign({service_type_id:P.st,plan_id:P.id,per_page:100,output_fields:["id","status"]},pg?{page_after:pg}:{}));
+   (r.data||[]).forEach(x=>{const pid=x.relationships?.person?.data?.id;if(pid&&(!last[pid]||last[pid]<P.date))last[pid]=P.date});pg=r.has_more?r.next_page_token:null}while(pg);done++;prog.textContent=`Scanned ${done} of ${all.length} services…`});
+  const failed=res.filter(x=>x&&x.__err).length;
+  S.year={at:Date.now(),cut,last,plans:all.length-failed};ls.set("hubCache2",S);prog.textContent=failed?`${failed} services could not be read; scan again to be sure before deleting anyone.`:"";renderTeam()}
+ catch(e){prog.textContent="Scan failed: "+e.message}b.disabled=false}
+function renderTeam(){const keys=teamKeys();if(!teamFilter)teamFilter=keys[0].id;const yr=teamFilter==="__year";const nIn=inactiveList().length;
+ $("teamfilter").innerHTML=keys.map(k=>`<button data-tm="${k.id}" class="${teamFilter===k.id?"on":""}">${esc(k.label)}</button>`).join("")+`<button data-tm="__year" class="${yr?"on":""}">Not scheduled 12+ mo${S.year?" · "+nIn:""}</button>`;
+ $("benchcard").hidden=yr;$("rostcard").hidden=yr;$("yearcard").hidden=!yr;$("teamq").hidden=yr;if(yr){renderYear();return}
+ const K=keys.find(k=>k.id===teamFilter);const ids=(S.roster[K.st]&&S.roster[K.st][K.id])||[];const q=norm($("teamq").value);
+ const b=benchData().filter(x=>x.tid===K.id).sort((a,b)=>a.n-b.n);
+ $("bench").innerHTML=S.histAt?(b.length?b.map(x=>`<div class="bn ${x.n<=2&&!/trainee|shadow/i.test(x.pos)?"thin":""}"><b>${x.n}</b>${esc(x.pos)}</div>`).join(""):'<div class="empty">No serves recorded for this team in the last 8 services.</div>'):'<div class="empty">Loading history…</div>';
+ const R=ids.map(id=>{const h=(S.hist[id]||[]).filter(x=>x.team===K.id);const up=upcomingCount(id);const pos=[...new Set(h.map(x=>x.pos))];const lg=logged(S.persons[id]);
+  const flag=up>=4?'<span class="chip red">Burnout risk</span>':(S.year&&!S.year.last[id]&&!up)?'<span class="chip red">Not scheduled 12+ mo</span>':(!h.length&&!up)?'<span class="chip or">Gone quiet</span>':(h.length&&!lg.length)?'<span class="chip yel">No training logged</span>':"";
+  return{id,name:S.persons[id]||"",last:h[0]&&h[0].date,n:h.length,up,pos,lg,flag}}).filter(r=>!q||norm(r.name).includes(q)).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
+ $("rostnote").textContent=R.length+" people on "+K.label;
+ $("rostbody").innerHTML=R.map(r=>`<tr><td><a href="https://services.planningcenteronline.com/people/AC${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a></td><td>${r.last?fmtD(r.last):"–"}</td><td class="num">${r.n}</td><td class="num">${r.up}</td><td>${esc(r.pos.join(", "))}</td><td>${r.lg.length?esc(r.lg.map(c=>c.Module).join(", ")):"–"}</td><td>${r.flag}</td></tr>`).join("")||'<tr><td colspan="7" class="empty">Loading roster…</td></tr>'}
+
+/* ---------- render: training ---------- */
+function renderTraining(){const isV=c=>c["Verified by Abner"]==="__YES__"||c["Verified by Abner"]===true;
+ const uniq=new Set(S.comps.map(c=>norm(c["Volunteer Name"])));
+ $("trkpis").innerHTML=[["Modules published",S.mods.filter(m=>m.Status==="Published").length,S.mods.length+" total"],["Volunteers with a log",uniq.size,S.comps.length+" modules logged"],["Waiting for sign-off",S.comps.filter(c=>!isV(c)).length,"verify after a shadow shift"],["Verified",S.comps.filter(isV).length,"signed off"]].map(([l,v,s])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+ const so=S.comps.filter(c=>!isV(c));
+ $("signoff").innerHTML=so.length?so.map(c=>`<div class="ag"><span class="dot"></span><span style="flex:1">${esc(c["Volunteer Name"])} · ${esc(c.Module)}<small>Score ${esc(c["Quiz Score"]??"–")} · Shadowed: ${esc(c["Shadowed a Sunday"]||"–")}${c["Questions or Notes"]?" · "+esc(c["Questions or Notes"]):""}</small></span><button class="btn sm pri" data-ver="${esc(c.url)}">Verify</button></div>`).join(""):'<div class="empty">Nothing waiting. Share the training site with new volunteers.</div>';
+ if(S.histAt){const mp=modPositions();const un=[];Object.entries(S.hist).forEach(([pid,h])=>{const seats=[...new Set(h.map(x=>x.pos))].filter(p=>mp[p]);seats.forEach(p=>{if(!trainedFor(S.persons[pid],p))un.push({n:S.persons[pid],p,m:mp[p][0]})})});
+  $("untrained").innerHTML=un.length?un.slice(0,40).map(u=>`<div class="ag"><span class="dot"></span><span style="flex:1">${esc(u.n)}<small>Serves ${esc(u.p)} · needs "${esc(u.m)}"</small></span><button class="btn sm" data-mt="${esc(u.n)}|${esc(u.m)}">Mark trained</button></div>`).join(""):'<div class="empty">Everyone serving has training logged.</div>'}
+ $("modbody").innerHTML=S.mods.map(m=>{const l=S.comps.filter(c=>c.Module===m.Module);return `<tr><td>${esc(m.Order)}</td><td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${esc(m.Module)}</a></td><td>${esc(m.Level)}</td><td>${esc(m["PCO Positions"])}</td><td class="num">${esc(m.Minutes)}</td><td class="num">${l.length}</td><td class="num">${l.filter(isV).length}</td><td><span class="chip ${m.Status==="Published"?"grn":"or"}">${esc(m.Status)}</span></td><td><input class="inp" style="width:220px;min-height:34px;font-size:14px" data-vid="${esc(m.url)}" value="${esc(m["Video URL"]||"")}" placeholder="Paste YouTube, Vimeo or Drive link"></td></tr>`}).join("")||'<tr><td colspan="9" class="empty">Loading…</td></tr>';
+ const ids=new Set();Object.values(S.roster).forEach(t=>Object.values(t).forEach(a=>a.forEach(i=>ids.add(i))));
+ $("mt-names").innerHTML=[...ids].map(i=>S.persons[i]).filter(Boolean).sort().map(n=>`<option value="${esc(n)}">`).join("");
+ const keep=$("mt-m").value;$("mt-m").innerHTML=S.mods.map(m=>`<option ${m.Module===keep?"selected":""}>${esc(m.Module)}</option>`).join("");
+ const names=[...new Set(S.comps.map(c=>c["Volunteer Name"]))].sort();
+ $("matrix").innerHTML=names.length?`<table><thead><tr><th>Volunteer</th>${S.mods.map(m=>`<th title="${esc(m.Module)}">${esc(m["Module ID"]||m.Order)}</th>`).join("")}</tr></thead><tbody>${names.map(n=>`<tr><td>${esc(n)}</td>${S.mods.map(m=>{const c=S.comps.find(x=>x["Volunteer Name"]===n&&x.Module===m.Module);return `<td>${c?(isV(c)?'<span class="chip grn">✓</span>':'<span class="chip or">•</span>'):""}</td>`}).join("")}</tr>`).join("")}</tbody></table>`:'<div class="empty">No completions logged yet. Volunteers log them from the training site.</div>'}
+
+/* ---------- render: requests ---------- */
+function renderReq(){const q=norm($("rqq").value);
+ let R=S.req.filter(r=>!q||norm([r.Request,r["Requester Name"],r.Location,r.System,r.Description].join(" ")).includes(q));
+ if(rqFilter==="open")R=R.filter(r=>OPEN_ST.includes(r.Status));if(rqFilter==="crit")R=R.filter(r=>isCrit(r)&&OPEN_ST.includes(r.Status));
+ const cols=rqFilter==="all"?OPEN_ST.concat(["Done","Declined"]):OPEN_ST;
+ $("board").style.gridTemplateColumns=`repeat(${cols.length},minmax(220px,1fr))`;
+ const uc=u=>/^Critical/.test(u)?"red":/^High/.test(u)?"or":/^Normal/.test(u)?"blu":"";
+ $("board").innerHTML=cols.map(c=>{const L=R.filter(r=>r.Status===c);return `<div class="col"><h3>${c}<span>${L.length}</span></h3>${L.map(r=>`<button class="rq" data-rq="${esc(r.url)}"><span class="tk">OAKS-TECH-${esc(r.Ticket)} · ${fmtD(r.Submitted||r.createdTime)}</span><strong>${esc(r.Request||"Untitled")}</strong><span class="m">${r.Urgency?`<span class="chip ${uc(r.Urgency)}">${esc(r.Urgency.split(" - ")[0])}</span>`:'<span class="chip" style="border:1px dashed var(--mut)">Set urgency</span>'}${r.System?`<span class="chip">${esc(r.System)}</span>`:""}${nd(r,"Needed By")?`<span class="chip">Due ${fmtD(nd(r,"Needed By"))}</span>`:""}</span></button>`).join("")}</div>`}).join("")}
+function openReq(url){const r=S.req.find(x=>x.url===url);if(!r)return;
+ const F=[["Type","Request Type"],["Requester","Requester Name"],["Email","Requester Email"],["Phone","Requester Phone"],["Ministry","Ministry"],["Location","Location"],["System","System"],["Urgency","Urgency"],["Needed by","Needed By"],["Event","Event Name"],["Event date","Event Date"],["Attendance","Attendance"],["What happened","Description"],["Tried","Steps Tried"]];
+ $("dpanel").innerHTML=`<div style="display:flex;gap:8px;align-items:center"><span class="chip">OAKS-TECH-${esc(r.Ticket)}</span><a href="${esc(safeUrl(url))}" target="_blank" rel="noopener" style="margin-left:auto">Open in Notion ↗</a><button class="btn sm" id="dclose">Close</button></div><h2 style="font-size:22px;margin-top:12px">${esc(r.Request)}</h2>
+ <dl class="fields">${F.map(([l,k])=>{const v=/Date|By/.test(k)?fmtD(nd(r,k),{year:"numeric"}):r[k];return v?`<dt>${l}</dt><dd>${esc(v)}</dd>`:""}).join("")}</dl>
+ <div class="form"><label>Urgency (your label)<select class="inp" id="d-ur"><option value="">Not labeled</option>${["Critical - affects this Sunday or a live event","High - needed this week","Normal - in the next 2 weeks","Low - whenever possible"].map(u=>`<option ${u===r.Urgency?"selected":""}>${u}</option>`).join("")}</select></label><label>Status<select class="inp" id="d-st">${OPEN_ST.concat(["Done","Declined"]).map(s=>`<option ${s===r.Status?"selected":""}>${s}</option>`).join("")}</select></label><label>Assigned to<input class="inp" id="d-as" value="${esc(r["Assigned To"]||"")}"></label><label>Est. cost ($)<input class="inp" id="d-co" type="number" value="${esc(r["Est. Cost"]??"")}"></label><label class="full">Resolution notes<textarea class="inp" id="d-no">${esc(r["Resolution Notes"]||"")}</textarea></label></div>
+ <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" id="dsave">Save to Notion</button><button class="btn" id="dtask">Make it a task</button></div>`;
+ $("drawer").hidden=false;$("dclose").onclick=()=>$("drawer").hidden=true;
+ $("dsave").onclick=async()=>{const props={Status:$("d-st").value,Urgency:$("d-ur").value||null,"Assigned To":$("d-as").value,"Resolution Notes":$("d-no").value};const co=$("d-co").value;if(co!=="")props["Est. Cost"]=Number(co);
+  $("dsave").disabled=true;try{await call(NOTION,"notion-update-page",{page_id:url,command:"update_properties",properties:props});Object.assign(r,props);ls.set("hubCache2",S);toast("Saved");$("drawer").hidden=true;renderAll()}catch(e){toast("Save failed: "+e.message);$("dsave").disabled=false}};
+ $("dtask").onclick=()=>{location.hash="#work";$("drawer").hidden=true;$("tk-t").value="Request "+r.Ticket+": "+r.Request;$("tk-c").value="Infrastructure";$("tk-p").value=isCrit(r)?"Mission critical":"Important";$("tk-t").focus()}}
+function newReqForm(){$("dpanel").innerHTML=`<div style="display:flex"><h2 style="font-size:22px">Log a request</h2><button class="btn sm" id="dclose" style="margin-left:auto">Close</button></div><p style="color:var(--mut);font-size:14px">For requests that reach you by text, hallway or email.</p>
+ <form class="form" id="nrf"><label class="full">Summary<input class="inp" id="n-t" required></label><label>Type<select class="inp" id="n-ty"><option>Fix / Something is broken</option><option>New tech request</option><option>Event tech support</option><option>Equipment checkout / borrow</option><option>Account or access help</option><option>Purchase / upgrade idea</option></select></label>
+ <label>Urgency<select class="inp" id="n-u"><option>Critical - affects this Sunday or a live event</option><option>High - needed this week</option><option selected>Normal - in the next 2 weeks</option><option>Low - whenever possible</option></select></label>
+ <label>Requester<input class="inp" id="n-r"></label><label>Location<select class="inp" id="n-l"><option></option><option>Worship Center - Stage</option><option>Worship Center - FOH / Booth</option><option>Worship Center - House</option><option>Greenroom</option><option>Lobby</option><option>Kids Rooms</option><option>Youth Room</option><option>Offices</option><option>Classrooms</option><option>Outdoor / Parking</option><option>Off-site</option><option>Other</option></select></label>
+ <label>System<select class="inp" id="n-s"><option></option><option>Audio</option><option>Visual</option><option>Lighting</option><option>Other</option></select></label><label>Needed by<input class="inp" type="date" id="n-d"></label>
+ <label class="full">What happened<textarea class="inp" id="n-de"></textarea></label><label><button class="btn pri" type="submit">Add to Notion</button></label></form>`;
+ $("drawer").hidden=false;$("dclose").onclick=()=>$("drawer").hidden=true;
+ $("nrf").onsubmit=async e=>{e.preventDefault();const p={Request:$("n-t").value,"Request Type":$("n-ty").value,Urgency:$("n-u").value,"Requester Name":$("n-r").value,Description:$("n-de").value,Status:"New"};if($("n-l").value)p.Location=$("n-l").value;if($("n-s").value)p.System=$("n-s").value;if($("n-d").value){p["date:Needed By:start"]=$("n-d").value;p["date:Needed By:is_datetime"]=0}
+  try{await call(NOTION,"notion-create-pages",{parent:{data_source_id:DS.req.replace("collection://","")},pages:[{properties:p}]});toast("Request logged");$("drawer").hidden=true;S.req=await rows(DS.req,{sort:[{property:"Submitted",direction:"descending"}]});renderAll()}catch(err){toast("Couldn't add: "+err.message)}}}
+
+/* ---------- render: artifacts ---------- */
+const CATALOG=[];const CAT_AT="Dec 9, 2026";
+const KIND_IC={Tool:"🛠️",Design:"🎨",Doc:"📄",Sheet:"📊","Shared with me":"🤝",Link:"🔗"};
+let PINS=ls.get("hubPins",[]),pinDb=null,artF="All";
+const artUrl=id=>"https://claude.ai/artifact/"+id;
+function artId(u){const m=String(u||"").match(/claude\.ai\/(?:code\/)?artifact\/([\w-]+)/);return m?m[1]:""}
+function shareChip(s){return s==="public"?'<span class="chip grn">Public link</span>':s==="shared"?'<span class="chip blu">Shared</span>':'<span class="chip">Private</span>'}
+function renderArtifacts(){const q=norm($("artq").value);const kinds=["All",...new Set(PINS.map(p=>p.k))];if(!kinds.includes(artF))artF="All";
+ $("artfilter").innerHTML=kinds.length>2?kinds.map(k=>`<button data-artf="${esc(k)}" class="${k===artF?"on":""}">${esc(k)}</button>`).join(""):"";
+ const L=PINS.filter(p=>(artF==="All"||p.k===artF)&&(!q||norm(p.t+" "+(p.note||"")).includes(q))).sort((a,b)=>(b.at||0)-(a.at||0));
+ $("artgrid").innerHTML=L.map((p,i)=>`<div class="art" style="--i:${i}"><div style="display:flex;gap:10px;align-items:center"><span class="ic">${KIND_IC[p.k]||"🔗"}</span><div style="flex:1"><h3>${esc(p.t)}</h3><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><span class="chip">${esc(p.k)}</span>${shareChip(p.s)}</div></div></div>${p.note?`<div style="font-size:13px;color:var(--mut)">${esc(p.note)}</div>`:""}
+  <div class="row"><a class="btn sm pri" href="${esc(artUrl(p.id))}" target="_blank" rel="noopener">Open ↗</a><button class="btn sm" data-artcopy="${esc(p.id)}">Copy link</button><button class="btn sm" data-artrm="${esc(p.id)}" aria-label="Remove ${esc(p.t)}">Remove</button></div></div>`).join("")+
+  `<button class="art addcard" id="artaddcard"><b>+</b>Add from your artifacts</button>`;
+ $("artaddcard").onclick=openArtPicker;badge("artifacts",0)}
+async function savePin(p){PINS=PINS.filter(x=>x.id!==p.id).concat([p]);ls.set("hubPins",PINS);renderArtifacts();if(pinDb){try{await pinDb.collection("pins").doc(p.id).set(p)}catch(e){toast("Saved in this browser only: "+e.message)}}}
+async function removePin(id){PINS=PINS.filter(x=>x.id!==id);ls.set("hubPins",PINS);renderArtifacts();if(pinDb){try{await pinDb.collection("pins").doc(id).delete()}catch(e){}}}
+function openArtPicker(){let f="All";const kinds=["All","Tool","Design","Doc","Sheet","Shared with me"];
+ $("mbox").style.width="min(620px,100%)";
+ $("mbox").innerHTML=`<div style="display:flex;align-items:center"><h3 style="font-size:20px">Add an artifact</h3><button class="btn sm" id="pkclose" style="margin-left:auto">Done</button></div>
+ <input class="inp" id="pkq" placeholder="Search everything you've built" style="width:100%;margin-top:12px"><div class="seg" id="pkf" style="margin-top:10px"></div><div class="plist" id="pklist"></div>
+ <p style="font-size:12px;color:var(--mut);margin:8px 0 0">List as of ${CAT_AT}. Made something newer? Paste its link:</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="inp" id="pkurl" placeholder="https://claude.ai/artifact/…" style="flex:2;min-width:200px"><input class="inp" id="pkname" placeholder="Name" style="flex:1;min-width:140px"><button class="btn pri" id="pkadd">Add link</button></div>`;
+ $("modal").hidden=false;
+ const draw=()=>{const q=norm($("pkq").value);$("pkf").innerHTML=kinds.map(k=>`<button data-pk="${k}" class="${k===f?"on":""}">${k}</button>`).join("");
+  const L=CATALOG.filter(c=>(f==="All"||c.k===f)&&(!q||norm(c.t).includes(q)));
+  $("pklist").innerHTML=L.map(c=>{const on=PINS.some(p=>p.id===c.id);return `<div class="pitem"><span>${KIND_IC[c.k]||""} ${esc(c.t)}</span>${shareChip(c.s)}<button class="btn sm ${on?"":"pri"}" data-pkadd="${esc(c.id)}" ${on?"disabled":""}>${on?"Added ✓":"Add"}</button></div>`}).join("")||'<div class="empty">Nothing matches.</div>'};
+ draw();$("pkq").oninput=draw;$("pkclose").onclick=()=>{$("modal").hidden=true;$("mbox").style.width=""};
+ $("mbox").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.pk){f=b.dataset.pk;draw()}else if(b.dataset.pkadd){const c=CATALOG.find(x=>x.id===b.dataset.pkadd);savePin({id:c.id,t:c.t,k:c.k,s:c.s,at:Date.now()});draw();toast("Added "+c.t)}};
+ $("pkadd").onclick=()=>{const id=artId($("pkurl").value);if(!id){toast("Paste a claude.ai artifact link");return}const c=CATALOG.find(x=>x.id===id);
+  savePin({id,t:$("pkname").value.trim()||(c&&c.t)||"Artifact",k:c?c.k:"Link",s:c?c.s:"private",at:Date.now()});$("pkurl").value="";$("pkname").value="";draw();toast("Added")}}
+$("artadd").onclick=openArtPicker;$("artq").addEventListener("input",renderArtifacts);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-artcopy],[data-artrm],[data-artf]");if(!b)return;
+ if(b.dataset.artf){artF=b.dataset.artf;renderArtifacts()}
+ else if(b.dataset.artrm){removePin(b.dataset.artrm);toast("Removed from this tab")}
+ else{const u=artUrl(b.dataset.artcopy);try{await navigator.clipboard.writeText(u);toast("Link copied")}catch(x){toast(u)}}});
+if(window.claude&&claude.use){claude.use("db").then(db=>{if(!db)return;pinDb=db;try{db.collection("pins").onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;const remote=snap.docs.map(d=>Object.assign({},d.data()));
+  const ids=new Set(remote.map(r=>r.id));const local=PINS.filter(p=>!ids.has(p.id));PINS=remote.concat(local);ls.set("hubPins",PINS);renderArtifacts();local.forEach(p=>db.collection("pins").doc(p.id).set(p).catch(()=>{}))},()=>{})}catch(e){}}).catch(()=>{})}
+
+/* ---------- render: work ---------- */
+const PRI=["Mission critical","Important","Beneficial","E.E."];
+function renderWork(){const open=S.tasks.filter(t=>t.Status!=="Done");
+ $("workcols").innerHTML=PRI.map(p=>{const L=open.filter(t=>(t.Priority||"Important")===p).sort((a,b)=>(nd(a,"Due")||"9").localeCompare(nd(b,"Due")||"9"));
+  return `<div class="card"><h2>${p}<small>${L.length}</small></h2><div class="agenda">${L.map(t=>{const d=nd(t,"Due");const late=d&&d<today;return `<div class="ag"><input type="checkbox" data-done="${esc(t.url)}" aria-label="Mark done" style="width:20px;height:20px;accent-color:var(--acc);margin-top:2px"><span style="flex:1">${esc(t.Task)}<small>${esc(t.Category||"")}${d?` · <span style="color:${late?"var(--red)":"inherit"}">${late?"Overdue ":"Due "}${fmtD(d)}</span>`:""}${t.Status&&t.Status!=="To Do"?" · "+esc(t.Status):""}</small></span></div>`}).join("")||'<div class="empty">Clear</div>'}</div></div>`}).join("");
+ const sg=agendaItems();$("sugg").innerHTML=sg.length?sg.map((a,i)=>`<div class="ag p${a.p}"><span class="dot"></span><span style="flex:1">${esc(a.t)}<small>${esc(a.s)}</small></span><button class="btn sm" data-addsug="${i}">Add as task</button></div>`).join(""):'<div class="empty">Nothing to suggest right now.</div>';$("sugg")._items=sg}
+async function addTask(t,p,c,d){const props={Task:t,Priority:p,Category:c,Status:"To Do"};if(d){props["date:Due:start"]=d;props["date:Due:is_datetime"]=0}
+ await call(NOTION,"notion-create-pages",{parent:{data_source_id:DS.task.replace("collection://","")},pages:[{properties:props}]});S.tasks=await rows(DS.task,{sort:[{property:"Created",direction:"descending"}]});ls.set("hubCache2",S);renderAll()}
+
+function stagger(){["#kpis",".kpis","#strip","#agenda","#reqmini","#health .people","#seatlist",".cands","#bench","tbody","#board .col","#signoff","#untrained","#workcols","#sugg",".roster","#fbkpis","#fbneeds","#fbleads","#fblist"].forEach(sel=>document.querySelectorAll(sel).forEach(box=>{[...box.children].forEach((c,i)=>c.style.setProperty("--i",Math.min(i,24)))}))}
+const prevV={};
+function countUp(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.querySelectorAll(".kpi .v").forEach((el,i)=>{const m=el.textContent.match(/^(\d+)(%?)$/);if(!m)return;const to=+m[1],k=el.closest(".grid").id+i,from=prevV[k]??0;prevV[k]=to;if(from===to)return;const t0=performance.now(),d=900;
+ const step=t=>{const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e)+m[2];if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+new MutationObserver(()=>{clearTimeout(stagger.t);stagger.t=setTimeout(stagger,0)}).observe(document.querySelector("main"),{childList:true,subtree:true});
+/* ---------- render: leaders ---------- */
+const rate=f=>parseInt(f["How did today go"])||0;
+const fbNeeds=f=>f["Follow-up"]!=="Followed up"&&(rate(f)&&rate(f)<=2||/empty|Stretched/.test(f["How are you doing"]||"")||/No -/.test(f["Plan and info on time"]||"")||(f["How can Abner help"]||"").trim()||(f["Volunteer follow-up"]||"").trim()||(f["Gear or tech issues"]||"").trim());
+function fbCard(f,full){const d=nd(f,"Service Date")||f.Submitted;const r=rate(f);const hc=/empty/.test(f["How are you doing"]||"")?"red":/Stretched/.test(f["How are you doing"]||"")?"or":"grn";
+ const Q=[["Win","Win to celebrate"],["Gear issues","Gear or tech issues"],["Harder","What made it harder"],["Volunteer follow-up","Volunteer follow-up"],["How I can help","How can Abner help"]];
+ return `<div class="ag" style="display:block"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>${esc(f["Your Name"]||"Someone")}</strong><span class="chip">${esc(f["Your Area"]||"")}</span><span class="chip">${fmtD(d)}</span>${r?`<span class="chip ${r>=4?"grn":r===3?"yel":"red"}">${r}/5</span>`:""}${f["How are you doing"]?`<span class="chip ${hc}">${esc(f["How are you doing"])}</span>`:""}${f["Team staffing"]&&!/Fully|extras/.test(f["Team staffing"])?`<span class="chip red">${esc(f["Team staffing"])}</span>`:""}${f["Plan and info on time"]&&!/^Yes/.test(f["Plan and info on time"])?`<span class="chip or">Plan: ${esc(f["Plan and info on time"].split(" - ")[0])}</span>`:""}
+ <select class="inp" data-fbst="${esc(f.url)}" style="margin-left:auto;min-height:34px;font-size:14px">${["New","Reviewed","Followed up"].map(o=>`<option ${o===(f["Follow-up"]||"New")?"selected":""}>${o}</option>`).join("")}</select></div>
+ ${full?`<dl class="fields" style="margin:10px 0 0">${Q.map(([l,k])=>f[k]?`<dt>${l}</dt><dd>${esc(f[k])}</dd>`:"").join("")}</dl><div style="display:flex;gap:8px;margin-top:8px"><input class="inp" style="flex:1;min-height:36px;font-size:14px" data-fbno="${esc(f.url)}" value="${esc(f["Abner Notes"]||"")}" placeholder="Your notes (saves to Notion)"></div>`:""}</div>`}
+function renderLeaders(){const F=S.fb||[];const m30=F.filter(f=>daysBetween((f.Submitted||"").slice(0,10)||today,today)<=30);
+ const avg=m30.filter(rate).length?(m30.filter(rate).reduce((a,f)=>a+rate(f),0)/m30.filter(rate).length).toFixed(1):"–";
+ const latest={};F.forEach(f=>{const k=norm(f["Your Name"]);if(k&&!latest[k])latest[k]=f});const L=Object.values(latest);
+ const low=L.filter(f=>/empty|Stretched/.test(f["How are you doing"]||"")).length;const short=m30.filter(f=>/Short/.test(f["Team staffing"]||"")).length;const nd2=F.filter(fbNeeds);
+ $("fbkpis").innerHTML=[["Check-ins · 30 days",m30.length,L.length+" leads have checked in"],["Avg service rating",avg,"out of 5, last 30 days"],["Leads stretched or empty",low,"from their latest check-in",low?"bad":""],["Short-staffed reports",short,"last 30 days",short?"alert":""],["Waiting on you",nd2.length,"need a follow-up",nd2.length?"alert":""]].map(([l,v,s2,c])=>`<div class="card kpi ${c||""}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s2}</div></div>`).join("");
+ $("fbneeds").innerHTML=nd2.length?nd2.map(f=>fbCard(f,true)).join(""):'<div class="empty">Nothing waiting. Your leads are good.</div>';
+ $("fbleads").innerHTML=L.length?L.map(f=>fbCard(f,false)).join(""):'<div class="empty">No check-ins yet. Share the form link after Sunday.</div>';
+ $("fblist").innerHTML=F.length?F.slice(0,30).map(f=>fbCard(f,true)).join(""):'<div class="empty">No check-ins yet.</div>';badge("leaders",nd2.length)}
+document.addEventListener("change",async e=>{const st=e.target.dataset&&e.target.dataset.fbst,no=e.target.dataset&&e.target.dataset.fbno;if(!st&&!no)return;const u=st||no;const props=st?{"Follow-up":e.target.value}:{"Abner Notes":e.target.value};
+ try{await call(NOTION,"notion-update-page",{page_id:u,command:"update_properties",properties:props});const f=(S.fb||[]).find(x=>x.url===u);if(f)Object.assign(f,props);ls.set("hubCache2",S);toast("Saved");renderAll()}catch(err){toast("Couldn't save: "+err.message)}});
+function renderAll(){renderLeaders();renderDash();renderSeats();renderTeam();renderTraining();renderReq();renderWork();stagger();countUp()}
+
+/* events */
+document.addEventListener("click",e=>{const a=e.target.closest("[data-sent]");if(!a)return;const pd=ls.get("hubPending",{});delete pd[a.dataset.sent];ls.set("hubPending",pd);setTimeout(renderSeats,300)});
+document.addEventListener("click",async e=>{const t=e.target.closest("button,input[type=checkbox]");if(!t)return;const d=t.dataset;
+ if(d.st){stFilter=d.st;renderSeats()}
+ else if(d.tm){teamFilter=d.tm;renderTeam()}
+ else if(d.sug){const [p,s]=d.sug.split("|");suggest(p,s)}
+ else if(d.pick){const [p,s2]=d.pick.split("|");pick(p,s2)}
+ else if(d.pall){const [p,s2]=d.pall.split("|");pickAll(p,s2)}
+ else if(d.sch){const [p,s,pid]=d.sch.split("|");confirmSchedule(p,s,pid)}
+ else if(d.rq)openReq(d.rq)
+ else if(d.f){rqFilter=d.f;document.querySelectorAll("#rqfilter button").forEach(b=>b.classList.toggle("on",b===t));renderReq()}
+ else if(d.ver){t.disabled=true;try{await call(NOTION,"notion-update-page",{page_id:d.ver,command:"update_properties",properties:{"Verified by Abner":"__YES__"}});const c=S.comps.find(x=>x.url===d.ver);if(c)c["Verified by Abner"]="__YES__";toast("Verified");renderAll()}catch(err){toast("Failed: "+err.message);t.disabled=false}}
+ else if(d.mt){const [n,m]=d.mt.split("|");t.disabled=true;try{await markTrained(n,m,"");toast(n+" marked trained")}catch(err){toast("Failed: "+err.message);t.disabled=false}}
+ else if(d.done){t.disabled=true;try{await call(NOTION,"notion-update-page",{page_id:d.done,command:"update_properties",properties:{Status:"Done"}});const x=S.tasks.find(y=>y.url===d.done);if(x)x.Status="Done";toast("Done");renderAll()}catch(err){toast("Failed: "+err.message);t.checked=false;t.disabled=false}}
+ else if(d.addsug!==undefined){const a=$("sugg")._items[+d.addsug];t.disabled=true;try{await addTask(a.t,a.p===1?"Mission critical":a.p===2?"Important":"Beneficial",a.h==="#requests"?"Infrastructure":a.h==="#training"?"Training":"Volunteers",new Date(Date.now()+2*864e5).toLocaleDateString("en-CA",{timeZone:TZ}));toast("Task added")}catch(err){toast("Failed: "+err.message);t.disabled=false}}});
+$("drawer").addEventListener("click",e=>{if(e.target.id==="drawer")$("drawer").hidden=true});
+$("teamq").addEventListener("input",renderTeam);
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.pq;if(!k)return;const [p,s2]=k.split("|");pickList(S.plans.find(x=>x.id===p),s2,e.target.value)});
+document.addEventListener("keydown",e=>{const k=e.target.dataset&&e.target.dataset.pq;if(k&&e.key==="Enter"){const [p,s2]=k.split("|");pickAll(p,s2)}});$("rqq").addEventListener("input",renderReq);
+$("newrq").onclick=newReqForm;
+async function markTrained(name,mod,note){await call(NOTION,"notion-create-pages",{parent:{data_source_id:DS.comp.replace("collection://","")},pages:[{properties:{"Volunteer Name":name,Module:mod,"Verified by Abner":"__YES__","Shadowed a Sunday":"Yes","Questions or Notes":"Marked trained by Abner from the hub"+(note?": "+note:"")}}]});
+ S.comps=await rows(DS.comp,{sort:[{property:"Logged",direction:"descending"}]});ls.set("hubCache2",S);renderAll()}
+$("mtform").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await markTrained($("mt-n").value.trim(),$("mt-m").value,$("mt-note").value.trim());toast("Marked trained");$("mt-n").value="";$("mt-note").value=""}catch(err){toast("Couldn't save: "+err.message)}b.disabled=false};
+document.addEventListener("change",async e=>{const u=e.target.dataset&&e.target.dataset.vid;if(u===undefined)return;const v=e.target.value.trim();if(v&&!safeUrl(v)){toast("Use an https link");return}
+ try{await call(NOTION,"notion-update-page",{page_id:u,command:"update_properties",properties:{"Video URL":v||null}});if(v){try{await call(NOTION,"notion-update-page",{page_id:u,command:"insert_content",position:{type:"start"},content:'<video source="'+v.replace(/"/g,"%22")+'">Lesson video</video>'})}catch(e2){}}
+ const m=S.mods.find(x=>x.url===u);if(m)m["Video URL"]=v;ls.set("hubCache2",S);toast(v?"Video embedded on the module's Notion page. Ask Claude to refresh the training site.":"Video link cleared")}catch(err){toast("Couldn't save: "+err.message)}});$("yearscan").onclick=scanYear;
+$("yearcopy").onclick=async()=>{const t=inactiveList().map(r=>r.name+" ("+r.teams.join(", ")+")").join("\n");if(!t){toast("Nothing to copy yet");return}try{await navigator.clipboard.writeText(t);toast("Names copied")}catch(e){toast("Copy was blocked by the browser")}};
+const links=Object.assign({req:"",comp:"",fb:""},ls.get("hubLinks",{}));if(LIVE){links.req=links.req||SITE+"request.html";links.comp=links.comp||SITE;links.fb=links.fb||SITE+"checkin.html"}$("trainlink").href=TRAIN_URL;$("lk-req").value=links.req||"";$("lk-comp").value=links.comp||"";$("lk-fb").value=links.fb||"";
+["req","comp","fb"].forEach(k=>$("lk-"+k).addEventListener("change",e=>{links[k]=safeUrl(e.target.value.trim());e.target.value=links[k];ls.set("hubLinks",links);toast(links[k]?"Link saved in this browser":"Use an https link")}));
+$("copyfb").onclick=async()=>{if(!links.fb){toast("Paste the check-in form link in Requests → Form links first");return}try{await navigator.clipboard.writeText(links.fb);toast("Check-in link copied")}catch(e){toast(links.fb)}};
+$("copyform").onclick=async()=>{if(!links.req){toast("Paste the Notion form share link below first");$("lk-req").focus();return}try{await navigator.clipboard.writeText(links.req);toast("Form link copied")}catch(e){toast(links.req)}};
+$("taskform").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await addTask($("tk-t").value,$("tk-p").value,$("tk-c").value,$("tk-d").value);$("tk-t").value="";$("tk-d").value="";toast("Task added")}catch(err){toast("Couldn't add: "+err.message)}b.disabled=false};
+
+/* boot */
+async function refresh(){if(!MCP)return;sync("busy","Syncing Planning Center + Notion…");$("refresh").disabled=true;
+ const errs=[];
+ await Promise.all([loadPCO().catch(e=>errs.push("Planning Center: "+e.message)),loadNotion().catch(e=>errs.push("Notion: "+e.message))]);
+ S.at=Date.now();ls.set("hubCache2",S);renderAll();
+ sync("busy","Loading serving history…");
+ try{S.hist={};S.roster={};await loadHistory();ls.set("hubCache2",S);renderAll()}catch(e){errs.push("History: "+e.message)}
+ $("refresh").disabled=false;
+ if(errs.length)sync("err",errs.join(" · "));else sync("","Synced "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}))}
+$("refresh").onclick=refresh;
+renderAll();if(S.at)sync("busy","Showing saved data from "+new Date(S.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}));
+function applyRole(){const admin=ME&&ME.role==="admin";document.querySelectorAll('[data-v="leaders"],[data-v="work"]').forEach(x=>x.hidden=!admin);
+ if(!admin&&/^#(leaders|work)$/.test(location.hash))location.hash="#dashboard";$("who").textContent=ME?ME.name+(admin?" · admin":""):""}
+function signOut(msg){TOKEN="";ME=null;MCP=null;ls.set("mtdToken","");ls.set("mtdMe",null);$("login").hidden=false;$("lgerr").textContent=msg||"";$("lgerr").hidden=!msg}
+$("signout").onclick=()=>signOut("");
+$("lgform").onsubmit=async e=>{e.preventDefault();const b=$("lgbtn");b.disabled=true;b.textContent="Signing in…";$("lgerr").hidden=true;
+ try{const r=await fetch(API+"/api/hub/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("lgemail").value,name:$("lgname").value,code:$("lgcode").value})});const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Couldn't sign in");TOKEN=d.token;ME={email:d.email,role:d.role,name:d.name};ls.set("mtdToken",TOKEN);ls.set("mtdMe",ME);ls.set("mtdEmail",d.email);ls.set("mtdName",d.name);
+  $("login").hidden=true;$("lgcode").value="";MCP=true;applyRole();refresh()}
+ catch(x){$("lgerr").textContent=x.message;$("lgerr").hidden=false}b.disabled=false;b.textContent="Sign in"};
+$("lgemail").value=ls.get("mtdEmail","");$("lgname").value=ls.get("mtdName","");
+if(!API)sync("err","The server address isn't set in config.js.");
+else if(TOKEN&&ME){$("login").hidden=true;MCP=true;applyRole();refresh()}else{$("login").hidden=false;sync("","Signed out")}
+}
+</script>
+</body>
+</html>
